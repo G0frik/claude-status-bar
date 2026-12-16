@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The widget no longer keeps WPF rendering at the display's refresh rate: the icon animation runs
+  on a timer at its own frame rate, only while a session is working, and the pulsing session dots
+  are capped at 10 frames per second.
+
 ## [0.6.0] - 2026-12-16
 
 ### Changed

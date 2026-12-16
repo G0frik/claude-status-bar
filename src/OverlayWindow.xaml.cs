@@ -30,6 +30,7 @@ public partial class OverlayWindow : Window
 
     private const int MaxDots = 5;              // more sessions show MaxDots-1 dots and "+N"
     private const double DotSize = 6;
+    private const int PulseFps = 10;            // enough for a slow fade; the default is the display's refresh rate
 
     private static readonly Brush UsageFill = Frozen(Color.FromRgb(0xC0, 0xC0, 0xC0)); // timer text color
     private static readonly Brush UsageWarnFill = Frozen(Brand);
@@ -49,10 +50,10 @@ public partial class OverlayWindow : Window
 
     private bool _closed;
 
-    // Animation, driven by CompositionTarget.Rendering gated on elapsed time.
-    private bool _animating;
-    private TimeSpan _lastRenderTime = TimeSpan.Zero;
-    private double _frameAccumulator;
+    // Icon animation: one frame per tick, running only while the icon animates. Not driven by
+    // CompositionTarget.Rendering: a handler there makes WPF render continuously at the display's
+    // refresh rate, even when nothing changes.
+    private readonly DispatcherTimer _animation = new(DispatcherPriority.Render);
     private int _frame;
 
     private double _startedAt; // turn start (unix seconds), 0 when no timer should show
@@ -132,7 +133,7 @@ public partial class OverlayWindow : Window
 
         _poll.Tick += (_, _) => Tick();
         _poll.Start();
-        CompositionTarget.Rendering += OnRender;
+        _animation.Tick += (_, _) => NextFrame();
         Tick();
     }
 
@@ -169,7 +170,7 @@ public partial class OverlayWindow : Window
     {
         _closed = true;
         _poll.Stop();
-        CompositionTarget.Rendering -= OnRender;
+        _animation.Stop();
         _toasts?.DismissAll();
     }
 
@@ -286,11 +287,15 @@ public partial class OverlayWindow : Window
         StatusText.Text = label;
         if (animate)
         {
-            if (!_animating) { _animating = true; _lastRenderTime = TimeSpan.Zero; }
+            if (!_animation.IsEnabled)
+            {
+                _animation.Interval = TimeSpan.FromSeconds(1 / Fps);
+                _animation.Start();
+            }
         }
         else
         {
-            _animating = false;
+            _animation.Stop();
             _frame = 0;
             IconImg.Source = dot is { } color ? IconRenderer.Dot(color) : RestingIcon();
         }
@@ -299,22 +304,11 @@ public partial class OverlayWindow : Window
     private ImageSource RestingIcon() =>
         _settings.Style == AnimStyle.Crab ? IconRenderer.Crab(0) : IconRenderer.Logo(IconColor);
 
-    private void OnRender(object? sender, EventArgs e)
+    private void NextFrame()
     {
-        if (_closed || !_animating) return;
-
-        var now = ((RenderingEventArgs)e).RenderingTime;
-        if (_lastRenderTime == TimeSpan.Zero) { _lastRenderTime = now; return; }
-        double dt = (now - _lastRenderTime).TotalSeconds;
-        _lastRenderTime = now;
-
-        _frameAccumulator += dt * Fps;
-        if (_frameAccumulator >= 1)
-        {
-            _frame = (_frame + (int)_frameAccumulator) % FrameCount;
-            _frameAccumulator %= 1;
-            DrawFrame();
-        }
+        if (_closed) return;
+        _frame = (_frame + 1) % FrameCount;
+        DrawFrame();
         UpdateTimer();
     }
 
@@ -454,9 +448,10 @@ public partial class OverlayWindow : Window
     {
         if (on == _pulsing) return;
         _pulsing = on;
-        _dotWorking.BeginAnimation(Brush.OpacityProperty, on
-            ? new DoubleAnimation(1, 0.55, TimeSpan.FromMilliseconds(900)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }
-            : null);
+        if (!on) { _dotWorking.BeginAnimation(Brush.OpacityProperty, null); return; }
+        var pulse = new DoubleAnimation(1, 0.55, TimeSpan.FromMilliseconds(900)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+        Timeline.SetDesiredFrameRate(pulse, PulseFps);
+        _dotWorking.BeginAnimation(Brush.OpacityProperty, pulse);
     }
 
     // ----- usage limits -----
@@ -806,9 +801,8 @@ public partial class OverlayWindow : Window
     public void ApplySettings()
     {
         if (_closed) return;
-        _animating = false;
+        _animation.Stop(); // Tick restarts it at the current style's frame rate
         _frame = 0;
-        _lastRenderTime = TimeSpan.Zero;
         SyncMenuChecks();
         Tick();
     }
