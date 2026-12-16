@@ -29,6 +29,27 @@ public class SessionStoreTests : IDisposable
     }
 
     [Fact]
+    public void Title_follows_Claude_Codes_record_of_the_same_session()
+    {
+        var store = new SessionStore(_dir.Path, () => _now, _ => false, claudeSessions: _dir.Path);
+        _dir.WriteSession("abc", new { state = "tool", project = "proj", ts = Now, pid = 42 });
+        var record = Path.Combine(_dir.Path, "42.json");
+        int writes = 0;
+        string TitleAfter(object content)
+        {
+            _dir.Write(record, content);
+            File.SetLastWriteTimeUtc(record, DateTime.UtcNow.AddSeconds(++writes));
+            return Assert.Single(store.Poll()).Title;
+        }
+
+        Assert.Equal("", Assert.Single(store.Poll()).Title); // no record
+        Assert.Equal("", TitleAfter(new { sessionId = "abc", name = "proj-ee", nameSource = "derived" }));
+        Assert.Equal("Fix login", TitleAfter(new { sessionId = "abc", name = "Fix login", nameSource = "auto" }));
+        Assert.Equal("Fix login", TitleAfter("{\"sessionId\":")); // half-written: kept
+        Assert.Equal("", TitleAfter(new { sessionId = "other", name = "Not this one", nameSource = "auto" }));
+    }
+
+    [Fact]
     public void Missing_directory_yields_no_sessions()
     {
         Directory.Delete(_dir.Sessions);

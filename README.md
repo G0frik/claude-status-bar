@@ -38,8 +38,9 @@ taskbar and resizes itself so it never overlaps the notification tray.
   awaiting permission, blue while background tasks run, grey when idle. The icon, label and timer follow one session, ringed among
   the dots: the one awaiting permission first, otherwise the one already shown, so a session that
   starts working later doesn't take over. Beyond five sessions the dots end in `+N`. Rest the mouse
-  on the dots to open a panel listing every session (project, status, timer); the row of the dot
-  under the mouse is highlighted.
+  on the dots to open a panel listing every session (name, status, time, project),
+  grouped by project with a line between projects, the most recently active on top; the row of the
+  dot under the mouse is highlighted.
 - **Open a session** — left-click a dot or a panel row to bring that session's window (VS Code,
   Antigravity, Windows Terminal, console) to the front; left-click anywhere else on the widget
   opens the session the label shows. For a session in the Claude Code panel of a VS Code-based

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 
 namespace ClaudeStatusBar;
 
@@ -25,6 +26,8 @@ public sealed class SessionStore
     private readonly Func<double> _now;
     private readonly Func<int, bool> _gone;
     private readonly Dictionary<string, Entry> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string _claudeSessions;
+    private readonly Dictionary<int, (DateTime LastWrite, string SessionId, string Title)> _titles = new();
     private long _order;
 
     private sealed record Entry(DateTime LastWrite, ClaudeState State, long Order);
@@ -32,8 +35,10 @@ public sealed class SessionStore
     /// <param name="dir">Status-bar data directory (sessions.d is inside); defaults to <see cref="StateStore.Dir"/>.</param>
     /// <param name="now">Clock in unix seconds; defaults to the system clock.</param>
     /// <param name="gone">Whether a session's recorded process is gone; defaults to <see cref="ProcessGone"/>.</param>
-    public SessionStore(string? dir = null, Func<double>? now = null, Func<int, bool>? gone = null)
+    /// <param name="claudeSessions">Claude Code's own session records; defaults to the "sessions" folder beside the data directory.</param>
+    public SessionStore(string? dir = null, Func<double>? now = null, Func<int, bool>? gone = null, string? claudeSessions = null)
     {
+        _claudeSessions = claudeSessions ?? Path.Combine(Path.GetDirectoryName(dir ?? StateStore.Dir)!, "sessions");
         _dir = Path.Combine(dir ?? StateStore.Dir, "sessions.d");
         _now = now ?? StateStore.UnixNow;
         _gone = gone ?? ProcessGone;
@@ -88,12 +93,39 @@ public sealed class SessionStore
 
         AnyTracked = _cache.Count > 0;
         double now = _now();
-        return _cache.Values
+        var shown = _cache.Values
             .OrderBy(e => e.Order)
             .Select(e => StateStore.Effective(e.State, now))
             .Where(s => !(s.State is "idle" or "done" or "background" && now - s.Ts > LeftoverSeconds))
             .Where(s => !(s.State == "idle" && HasConversation(s) == false))
             .ToList();
+        foreach (var s in shown) s.Title = Title(s);
+        return shown;
+    }
+
+    /// <summary>
+    /// The name Claude Code gave the session, or the user's rename, from sessions/&lt;pid&gt;.json; ""
+    /// when it has none yet. That file is internal to Claude Code, so anything unexpected means no name.
+    /// </summary>
+    private string Title(ClaudeState s)
+    {
+        if (s.Pid <= 0) return "";
+        _titles.TryGetValue(s.Pid, out var known);
+        try
+        {
+            var file = new FileInfo(Path.Combine(_claudeSessions, $"{s.Pid}.json"));
+            if (file.Exists && file.LastWriteTimeUtc != known.LastWrite)
+            {
+                using var doc = JsonDocument.Parse(SharedFile.ReadAllText(file.FullName));
+                string S(string key) => doc.RootElement.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+                // A "derived" name is a placeholder made from the folder name ("my-project-ee").
+                known = (file.LastWriteTimeUtc, S("sessionId"), S("nameSource") == "derived" ? "" : S("name").Trim());
+                _titles[s.Pid] = known;
+            }
+        }
+        catch { } // being written: keep what we had and retry next poll
+        // One process can move on to another session (/clear), and process ids are reused.
+        return known.SessionId == s.SessionId ? known.Title : "";
     }
 
     private static ClaudeState? Read(string file)
@@ -138,7 +170,7 @@ public static class SessionFocus
     }
 }
 
-/// <summary>Display names for sessions: the project name, numbered when several share it.</summary>
+/// <summary>Display names for sessions: Claude Code's name for it, else the project name; numbered when several share one.</summary>
 public static class SessionNames
 {
     public static Dictionary<string, string> Build(IReadOnlyList<ClaudeState> sessions)
@@ -147,12 +179,20 @@ public static class SessionNames
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in sessions)
         {
-            var name = string.IsNullOrWhiteSpace(s.Project) ? "Claude" : s.Project;
+            var name = !string.IsNullOrWhiteSpace(s.Title) ? s.Title
+                : string.IsNullOrWhiteSpace(s.Project) ? "Claude" : s.Project;
             int n = counts[name] = counts.GetValueOrDefault(name) + 1;
             names[s.SessionId] = n == 1 ? name : $"{name} · {n}";
         }
         return names;
     }
+}
+
+/// <summary>The panel's order: each project's sessions together, the most recently active project and session first.</summary>
+public static class SessionOrder
+{
+    public static IEnumerable<ClaudeState> ByProject(IEnumerable<ClaudeState> sessions) =>
+        sessions.OrderByDescending(s => s.Ts).GroupBy(s => s.Project, StringComparer.OrdinalIgnoreCase).SelectMany(g => g);
 }
 
 /// <summary>How a session's status and durations read in the panel and notifications.</summary>
@@ -168,6 +208,9 @@ public static class SessionText
         _ => "Idle",
     };
 
+    /// <summary>The project to show beside the session's name; "" when the name already is the project.</summary>
+    public static string Project(ClaudeState s) => string.IsNullOrWhiteSpace(s.Title) ? "" : s.Project;
+
     /// <summary>
     /// What a permission request is for, short: the tool name as recorded, or the tool taken
     /// from a notification message ("Claude needs your permission to use Bash" → "Bash").
@@ -178,6 +221,25 @@ public static class SessionText
         int at = detail.LastIndexOf(marker, StringComparison.OrdinalIgnoreCase);
         return at >= 0 ? detail[(at + marker.Length)..].Trim().TrimEnd('.') : detail.Trim();
     }
+
+    /// <summary>
+    /// The time shown after a session's status: how long a working one has been at it, how long ago
+    /// a finished or idle one was last active, "" otherwise.
+    /// </summary>
+    public static string Time(ClaudeState s, double now) => s.State switch
+    {
+        "thinking" or "tool" or "background" => s.StartedAt > 0 ? Duration(now - s.StartedAt) : "",
+        "permission" => "",
+        _ => s.Ts > 0 ? Ago(now - s.Ts) : "",
+    };
+
+    // No days: sessions quiet for longer than SessionStore.LeftoverSeconds aren't shown.
+    private static string Ago(double seconds) => seconds switch
+    {
+        < 60 => "now",
+        < 3600 => $"{(int)seconds / 60}m",
+        _ => $"{(int)seconds / 3600}h",
+    };
 
     /// <summary>"42s", "3m 12s", "1h 05m".</summary>
     public static string Duration(double seconds)

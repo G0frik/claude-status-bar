@@ -34,6 +34,7 @@
 param(
     [ValidateSet("usage", "panel", "menu", "open", "opentab", "notify")] [string]$Target = "usage",
     [int]$ExpectRows = 0,
+    [int]$ExpectDividers = 0, # lines between projects in the panel
     [ValidateSet("label", "dot")] [string]$At = "label",
     [string]$ExpectTitle = "",
     [string]$ExpectTab = "",
@@ -216,8 +217,8 @@ try {
             $result = "FAIL"; $notes += "popup overlaps the pill by $($pr.B - $pillTop)px"
         }
         if ($Target -eq "panel" -and $ExpectRows -gt 0) {
-            # Rows are 24 DIPs (up to 12 visible), plus 4+4 padding and a 1px border each side.
-            $expected = ([Math]::Min($ExpectRows, 12) * 24 + 10) * $scale
+            # Rows are 24 DIPs and dividers 9 (scrolling past 12 rows' height), plus 4+4 padding and a 1px border each side.
+            $expected = ([Math]::Min($ExpectRows * 24 + $ExpectDividers * 9, 12 * 24) + 10) * $scale
             $height = $pr.B - $pr.T
             $notes += "panel height $height px, expected about $([int]$expected) for $ExpectRows rows"
             if ([math]::Abs($height - $expected) -gt 3) { $result = "FAIL"; $notes += "panel height doesn't match $ExpectRows rows" }

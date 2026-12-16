@@ -10,7 +10,7 @@ using System.Windows.Threading;
 namespace ClaudeStatusBar;
 
 /// <summary>
-/// One notification, styled like the pill: icon, project name, what happened, and a close mark
+/// One notification, styled like the pill: icon, session name, what happened and in which project, and a close mark
 /// on hover. It never takes focus (WS_EX_NOACTIVATE) and stays out of Alt-Tab. A "finished"
 /// notification closes itself after a few seconds (paused while the mouse is on it); a
 /// permission notification stays until the session moves on, it is clicked, or it is closed.
@@ -53,6 +53,8 @@ internal sealed class ToastWindow : Window
         var detail = permission
             ? string.IsNullOrEmpty(e.Session.Detail) ? "Needs your permission" : $"Needs permission · {SessionText.PermissionSubject(e.Session.Detail)}"
             : $"Finished · {SessionText.Duration(e.Session.LastTurnSeconds)}";
+        // Last, so a long project name is cut before what happened.
+        if (SessionText.Project(e.Session) is { Length: > 0 } project) detail += $" · {project}";
 
         var icon = new Image
         {

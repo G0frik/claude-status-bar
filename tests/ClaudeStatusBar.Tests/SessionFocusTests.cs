@@ -98,6 +98,16 @@ public class SessionNamesTests
     }
 
     [Fact]
+    public void Prefers_the_session_title_and_numbers_only_the_rest()
+    {
+        var titled = S("1", "api");
+        titled.Title = "Fix login";
+        var names = SessionNames.Build([titled, S("2", "api")]);
+        Assert.Equal("Fix login", names["1"]);
+        Assert.Equal("api", names["2"]);
+    }
+
+    [Fact]
     public void Blank_project_falls_back_to_Claude()
     {
         var names = SessionNames.Build([S("1", ""), S("2", "  ")]);
@@ -106,8 +116,37 @@ public class SessionNamesTests
     }
 }
 
+public class SessionOrderTests
+{
+    [Fact]
+    public void Keeps_projects_together_most_recently_active_first()
+    {
+        static ClaudeState S(string id, string project, double ts) => new() { SessionId = id, Project = project, Ts = ts };
+        var ordered = SessionOrder.ByProject([S("1", "api", 10), S("2", "web", 30), S("3", "API", 40), S("4", "web", 20)]);
+        Assert.Equal(["3", "1", "2", "4"], ordered.Select(s => s.SessionId));
+    }
+}
+
 public class SessionTextTests
 {
+    [Theory]
+    [InlineData("tool", 9940, 9990, "1m 0s")]
+    [InlineData("tool", 0, 9990, "")]
+    [InlineData("permission", 9940, 9990, "")]
+    [InlineData("done", 0, 9941, "now")]
+    [InlineData("done", 0, 9940, "1m")]
+    [InlineData("idle", 0, 6400, "1h")]
+    [InlineData("idle", 0, 0, "")]
+    public void Time_is_the_turn_so_far_or_the_last_activity(string state, double startedAt, double ts, string expected) =>
+        Assert.Equal(expected, SessionText.Time(new() { State = state, StartedAt = startedAt, Ts = ts }, 10000));
+
+    [Fact]
+    public void Project_is_shown_only_beside_a_title()
+    {
+        Assert.Equal("api", SessionText.Project(new() { Title = "Fix login", Project = "api" }));
+        Assert.Equal("", SessionText.Project(new() { Project = "api" }));
+    }
+
     [Theory]
     [InlineData("thinking", "", "", "Thinking…")]
     [InlineData("tool", "Editing", "", "Editing")]

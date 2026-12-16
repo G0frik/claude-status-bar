@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The sessions panel and notifications show each session's name from Claude Code (the generated
+  title) instead of `project`, `project · 2`, … A session without a title yet still shows its
+  project name. The project is shown at the right of the panel row and at the end of the
+  notification text. The panel is wider to fit, and the timer now follows the status.
+- The sessions panel groups sessions by project, with a line between projects and the most
+  recently active on top, and shows how long ago a finished or idle session was last active (`Done · 5m`).
+
 ## [0.5.0] - 2026-10-22
 
 ### Added

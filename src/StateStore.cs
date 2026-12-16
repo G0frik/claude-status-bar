@@ -13,6 +13,9 @@ public sealed class ClaudeState
     public string Tool { get; set; } = "";
     public string Project { get; set; } = "";
     public string SessionId { get; set; } = "";
+
+    /// <summary>The session's name in Claude Code ("" until it has one); set by <see cref="SessionStore"/>, not the hooks.</summary>
+    public string Title { get; set; } = "";
     public string Transcript { get; set; } = "";
     public double StartedAt { get; set; }
     public double Ts { get; set; }
