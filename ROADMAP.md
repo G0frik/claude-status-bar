@@ -30,6 +30,8 @@ Nothing in progress; pick from the ideas below.
 
 ## Done
 
+- **Session names** (0.6.0): the sessions panel and notifications show the name Claude Code gave
+  each session, and the panel groups sessions by project, the most recently active first.
 - **Background tasks** (0.5.0): a turn that ends while background shell commands, Monitor
   watches or background subagents it started still run shows a blue dot and `N background
   tasks`, and counts as finished only when the last one ends.
