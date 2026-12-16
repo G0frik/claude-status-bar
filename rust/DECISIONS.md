@@ -1,0 +1,76 @@
+# Decisions
+
+`proposed` ones wait for the user's answer at the Phase 1 checkpoint. A changed decision gets a new
+ADR that supersedes the old one.
+
+## ADR-001: Base and baseline
+Status: accepted (2026-12-17)
+Context: PR #10 was still open on 2026-12-17, so the fallback base applies.
+Decision: `rust/native-widget` starts at `7dd835a21aa43b7b4cb6d593497aa35235f18692`
+(origin/perf/animation-render-loop). The offline C# build of that commit is the baseline.
+Consequences: the numbers compare against the version with the render loop already fixed. The
+baseline must be built from a copy of that commit outside the repo, not taken from `dist/`.
+
+## ADR-002: CPU rendering into layered windows
+Status: accepted (2026-12-17)
+Context: the widget is a few small windows with per-pixel alpha. A Direct3D device loads the GPU
+driver into the process.
+Decision: Direct2D's software target and DirectWrite draw into a bitmap, shown with
+UpdateLayeredWindow. Draw only when the content differs. Win32 timers: 400 ms poll, plus animation
+and pulse timers that exist only while needed.
+Consequences: fully transparent pixels are click-through, as in the WPF window. Text is grayscale
+antialiased; its match with WPF is checked by eye.
+
+## ADR-003: Crates
+Status: accepted (2026-12-17)
+Decision: widget: `windows` only. Logic: `serde_json` and `regex`. Build time: `embed-resource` for
+the icon-less version info and manifest. PNG decoding through WIC, sound through MCI, both in
+Windows. The logic crate has no `unsafe` and no `windows` dependency.
+Consequences: `rust-anything app front-door` may add `clap` to the test CLI. It is not in the widget.
+
+## ADR-004: Keep .NET's JSON and number behaviour
+Status: accepted (2026-12-17)
+Context: serde_json and System.Text.Json differ on numbers beyond f64, lone surrogates, depth,
+escaping, and `31` against `31.0` when writing.
+Decision: match .NET wherever the widget reads or writes a file; record cases for each difference.
+Anything that cannot match is shown to the user, never edited out of the recording.
+
+## ADR-005: Keep the app running after a handler fails
+Status: accepted (2026-12-17)
+Context: the C# app swallows UI-thread exceptions and logs them only in debug mode. A Rust panic
+must not cross a window procedure.
+Decision: catch unwinds at the window-procedure boundary and log them the same way.
+
+## ADR-006: Keep the oracle out of the real ~/.claude
+Status: proposed
+Context: `Settings.Path` and `StateStore.Dir` are fixed to the Windows user profile, and touching
+`Settings` loads the real file. Linking the files unchanged is not enough.
+Decision: the oracle defines its own `ClaudeStatusBar.Environment`, which C# name lookup should
+prefer over `System.Environment` in the linked files, and which returns the fixture folder or
+throws. The first step only prints the resolved path; nothing is written until it is the fixture's.
+Consequences: not tested yet.
+
+## ADR-007: Logic inside the WPF window class
+Status: proposed
+Context: usage texts, bar heights, dot selection, verb choice, positioning and the exit timer live
+in `OverlayWindow.xaml.cs`, which the non-WPF oracle cannot link.
+Decision: cargo tests written from the source, reported as not verified against the original.
+Alternative: a second oracle that enables WPF and calls the private static helpers by reflection.
+
+## ADR-008: Menu appearance
+Status: proposed
+Decision: the native Win32 menu with the same items, order, checks and texts. It will not look
+exactly like WPF's menu. Alternative: draw our own to match.
+
+## ADR-009: check-ui.ps1 -Target panel
+Status: proposed
+Context: the script takes the widest window as the widget. The widget is 320 wide and the sessions
+panel 440, so with the panel open the two are swapped. By reading, this fails for the C# app too.
+Decision: run it on the C# baseline first. If it fails there, fix it in a copy under `rust/tools/`.
+
+## ADR-010: Measuring
+Status: proposed
+Context: one mutex allows one instance, so the installed widget must be stopped. `measure.ps1`
+divides CPU by all logical cores (20 here) and rounds to 0.01, which is 0.2% of one core.
+Decision: stop the installed widget for each measuring session and start it again afterwards. Use a
+new script in `rust/tools/` that reports % of one core from total processor time.

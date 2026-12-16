@@ -1,0 +1,54 @@
+# Map
+
+Goal: a native Rust version of the widget, compared with the C# one on CPU and memory.
+Rules: all code under `rust/`; `src/`, `hooks/` and existing tests unchanged; local commits only, no
+push or PR until the user says so; never the real `~/.claude` in tests; only measured numbers.
+
+- Decisions: [DECISIONS.md](DECISIONS.md). Features and their status: [CHECKLIST.md](CHECKLIST.md).
+- Where things stand: [HANDOFF.md](HANDOFF.md).
+
+## Phases
+
+| Phase | State |
+|---|---|
+| 1 Plan | waiting at checkpoint |
+| 2 Prototype, measured against the baseline | open |
+| 3 Logic crate, verified by replay | open |
+| 4 Full widget | open |
+| 5 Comparison and report | open |
+
+## Planned layout
+
+| Path | What |
+|---|---|
+| `rust/core` | logic crate: no `unsafe`, no Windows API; clock, process and window data passed in |
+| `rust/widget` | the app, `ClaudeStatusBar.exe`; `unsafe` only in its Win32, drawing and sound modules |
+| `rust/app` | test CLI with the oracle's commands (rust-anything's front door) |
+| `rust/oracle` | C# console app linking the original non-WPF files |
+| `rust/app-cases` | recorded cases |
+| `rust/tools` | measuring scripts |
+
+## Logic units, in port order
+
+| Unit | C# source | State |
+|---|---|---|
+| json, shared file | `SharedFile.cs` | open |
+| state | `StateStore.cs` | open |
+| settings | `Settings.cs` | open |
+| usage | `UsageStore.cs`, `UsageFile.cs`, `UsageUpdater.cs` | open |
+| sessions, focus, names, order, texts | `Sessions.cs` | open |
+| transitions, policy, toast layout | `SessionTransitions.cs` | open |
+| window resolving | `SessionWindows.cs` (pure part) | open |
+| chat tab | `ChatTabLink.cs`, `ChatTabOpener.cs` (pure parts) | open |
+
+## rust-anything findings
+
+- `analyze`: 23 units, 18 ready, 5 caution, 0 blocked. It counts 0 UI files, so it does not see
+  that `OverlayWindow`, `SessionsPanel`, `ToastWindow`, `IconRenderer`, `OverlayManager` and `App`
+  need WPF. Those are rewritten, not ported.
+- Most exports cannot cross its C# bridge (delegates, interfaces): 7 of 9 in `SessionWindows.cs`, 4
+  of 5 in `ChatTabOpener.cs`. Recording the whole oracle is the main proof; `gate` covers few units.
+
+## Out of scope
+
+The online build (`UsageFetcher.cs`), the installer, and any change to the hooks.
