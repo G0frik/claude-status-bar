@@ -30,6 +30,7 @@ doesn't use; the checks above are on the app's own code.
 | Path | By | Why |
 |---|---|---|
 | `.claude\statusbar\state.json`, `.claude\statusbar\sessions.d\*` | app | Session status written by the hooks. |
+| `.claude\sessions\<pid>.json` | app | Claude Code's record of a running session: only its id and name, to show the name. |
 | `.claude\statusbar\usage.json` | app, `statusline.js` | Plan usage for the usage bars. |
 | `.claude\statusbar\win-settings.json` | app | Its own settings. |
 | `.claude.json` | app, every 15 s when the file changes | Claude Code's cached plan usage. The whole file is parsed; only the `cachedUsageUtilization` key is used. Nothing else is kept or logged. |

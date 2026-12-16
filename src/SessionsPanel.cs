@@ -10,7 +10,8 @@ namespace ClaudeStatusBar;
 
 /// <summary>
 /// The panel that lists every session above the pill when the mouse rests on the session dots.
-/// One row per session (status dot, name, status, timer); the row of the dot under the mouse is
+/// One row per session (status dot, name, status with time, project), grouped by project with a
+/// line between projects, the most recently active first; the row of the dot under the mouse is
 /// highlighted and hovering a row highlights its dot, so it is clear which session a click opens.
 ///
 /// Kept cheap: created on first hover and reused; rows are pooled and updated in place; content
@@ -18,7 +19,7 @@ namespace ClaudeStatusBar;
 /// </summary>
 internal sealed class SessionsPanel
 {
-    private const double Width = 300;
+    private const double Width = 440;
     private const double RowHeight = 24;
     private const int MaxVisibleRows = 12;
     private const double GapAbovePill = 6;
@@ -27,14 +28,16 @@ internal sealed class SessionsPanel
     private static readonly Brush PanelBorder = Frozen(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
     private static readonly Brush NameText = Frozen(Color.FromRgb(0xF0, 0xF0, 0xF0));
     private static readonly Brush StatusText = Frozen(Color.FromRgb(0xC0, 0xC0, 0xC0));
+    private static readonly Brush DividerLine = Frozen(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF));
+    private static readonly Brush ProjectText = Frozen(Color.FromRgb(0x9A, 0x9A, 0x9A));
     private static readonly Brush RowHighlight = Frozen(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
-    private static readonly FontFamily TimerFont = new("Consolas");
 
     private readonly Popup _popup;
     private readonly StackPanel _rowsHost = new();
     private readonly List<Row> _rows = new();
     private readonly Func<string, Brush> _dotBrush;
     private readonly DispatcherTimer _hoverDelay = new();
+    private readonly List<string> _order = new(); // session ids, top row first
     private bool _pointerInside;
     private string? _highlightId;
 
@@ -85,7 +88,7 @@ internal sealed class SessionsPanel
             StaysOpen = true,
         };
         _popup.Opened += (_, _) => Opened?.Invoke();
-        _popup.Closed += (_, _) => { SetHighlight(null); Closed?.Invoke(); };
+        _popup.Closed += (_, _) => { SetHighlight(null); _order.Clear(); Closed?.Invoke(); };
 
         _hoverDelay.Tick += (_, _) =>
         {
@@ -133,16 +136,24 @@ internal sealed class SessionsPanel
     public void Refresh(IReadOnlyList<ClaudeState> sessions, string? focusId)
     {
         var names = SessionNames.Build(sessions);
+        // Sorted once per opening, so rows don't move under the mouse; sessions that appear meanwhile go last.
+        _order.AddRange(SessionOrder.ByProject(sessions).Select(s => s.SessionId).Except(_order).ToList());
+        sessions = sessions.OrderBy(s => _order.IndexOf(s.SessionId)).ToList();
         double now = StateStore.UnixNow();
         while (_rows.Count < sessions.Count)
         {
             var row = new Row(this);
             _rows.Add(row);
+            _rowsHost.Children.Add(row.Divider);
             _rowsHost.Children.Add(row.Root);
         }
         for (int i = 0; i < _rows.Count; i++)
         {
-            if (i < sessions.Count) _rows[i].Show(sessions[i], names[sessions[i].SessionId], now, focusId);
+            if (i < sessions.Count)
+            {
+                bool newProject = i > 0 && !string.Equals(sessions[i].Project, sessions[i - 1].Project, StringComparison.OrdinalIgnoreCase);
+                _rows[i].Show(sessions[i], names[sessions[i].SessionId], now, focusId, newProject);
+            }
             else _rows[i].Hide();
         }
         ApplyHighlight();
@@ -181,36 +192,34 @@ internal sealed class SessionsPanel
         return brush;
     }
 
-    /// <summary>One pooled row: dot, name, status, timer.</summary>
+    /// <summary>One pooled row: dot, name, status with time, project; and the line above it when it starts another project.</summary>
     private sealed class Row
     {
         public readonly Border Root;
+        public readonly Border Divider = new() { Height = 1, Margin = new Thickness(8, 4, 8, 4), Background = DividerLine };
         public ClaudeState? Session;
         private readonly SessionsPanel _panel;
-        private readonly Ellipse _dot = new() { Width = 6, Height = 6, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _name = Text(NameText, 120);
+        private readonly Ellipse _dot = new() { Width = 6, Height = 6, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _name = Text(NameText, 240);
         private readonly TextBlock _status = Text(StatusText, double.PositiveInfinity);
-        private readonly TextBlock _timer = Text(StatusText, double.PositiveInfinity);
+        private readonly TextBlock _project = Text(ProjectText, double.PositiveInfinity);
 
         public Row(SessionsPanel panel)
         {
             _panel = panel;
-            _timer.FontFamily = TimerFont;
-            _timer.Margin = new Thickness(8, 0, 0, 0);
             _status.Margin = new Thickness(8, 0, 0, 0);
+            _project.FontSize = 11;
+            _project.HorizontalAlignment = HorizontalAlignment.Right;
+            var projectSpace = new Border { Margin = new Thickness(12, 0, 0, 0), Child = _project };
+            // No room even for "…": hide the piece of it that is left.
+            projectSpace.SizeChanged += (_, e) => _project.Opacity = e.NewSize.Width < 12 ? 0 : 1;
 
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(_name, 1);
-            Grid.SetColumn(_status, 2);
-            Grid.SetColumn(_timer, 3);
-            grid.Children.Add(_dot);
-            grid.Children.Add(_name);
-            grid.Children.Add(_status);
-            grid.Children.Add(_timer);
+            // Docked left to right, each taking what the ones before it left: the project, last, is cut first.
+            var content = new DockPanel();
+            content.Children.Add(_dot);
+            content.Children.Add(_name);
+            content.Children.Add(_status);
+            content.Children.Add(projectSpace);
 
             Root = new Border
             {
@@ -219,29 +228,31 @@ internal sealed class SessionsPanel
                 CornerRadius = new CornerRadius(4),
                 Background = Brushes.Transparent,
                 Cursor = Cursors.Hand,
-                Child = grid,
+                Child = content,
             };
             Root.MouseEnter += (_, _) => _panel.RowHovered(this, inside: true);
             Root.MouseLeave += (_, _) => _panel.RowHovered(this, inside: false);
             Root.MouseLeftButtonUp += (_, e) => { e.Handled = true; _panel.RowClick(this); };
         }
 
-        public void Show(ClaudeState session, string name, double now, string? focusId)
+        public void Show(ClaudeState session, string name, double now, string? focusId, bool newProject)
         {
             Session = session;
             Root.Visibility = Visibility.Visible;
+            Divider.Visibility = newProject ? Visibility.Visible : Visibility.Collapsed;
             _dot.Fill = _panel._dotBrush(session.State);
             _dot.Stroke = session.SessionId == focusId ? Brushes.White : null;
             _dot.StrokeThickness = session.SessionId == focusId ? 1 : 0;
             SetText(_name, name);
-            SetText(_status, SessionText.Status(session));
-            SetText(_timer, session.State is "thinking" or "tool" or "background" && session.StartedAt > 0 ? SessionText.Duration(now - session.StartedAt) : "");
+            var time = SessionText.Time(session, now);
+            SetText(_status, SessionText.Status(session) + (time.Length > 0 ? $" · {time}" : ""));
+            SetText(_project, SessionText.Project(session));
         }
 
         public void Hide()
         {
             Session = null;
-            Root.Visibility = Visibility.Collapsed;
+            Root.Visibility = Divider.Visibility = Visibility.Collapsed;
         }
 
         // Assigning an equal string still invalidates layout, so skip it.
