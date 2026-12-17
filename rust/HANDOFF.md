@@ -1,9 +1,9 @@
 # Handoff
 
-Phase 4 is built and waits for the user at its checkpoint: the look by eye, and a real 150% display.
+Phase 4 is done and accepted by the user, with ADR-015 to 017, the 150% display and the sound.
 
 - Branch `rust/native-widget`, base and baseline `7dd835a`. Local commits only.
-- Read [MAP.md](MAP.md), [DECISIONS.md](DECISIONS.md) (015 to 017 are proposed) and
+- Read [MAP.md](MAP.md), [DECISIONS.md](DECISIONS.md) and
   [CHECKLIST.md](CHECKLIST.md) (the result of each item).
 
 ## Phase 4 result
@@ -17,8 +17,8 @@ Phase 4 is built and waits for the user at its checkpoint: the look by eye, and 
 - The original `tools/check-ui.ps1 -Target panel` fails on the C# widget too, as expected (ADR-009).
 - 40 panel openings: GDI objects, handles and memory level.
 
-Not checked: a real 150% display, a scaling change while running, a top or side taskbar, a
-fullscreen app, Windows refusing the foreground, the sound by ear, Windows 11.
+Not checked: a top or side taskbar, a
+fullscreen app, Windows refusing the foreground, Windows 11.
 
 ## Testing without the real ~/.claude
 

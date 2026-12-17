@@ -14,7 +14,7 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 | 1 Plan | done |
 | 2 Prototype, measured against the baseline | done |
 | 3 Logic crate, verified by replay | done |
-| 4 Full widget | waiting at checkpoint |
+| 4 Full widget | done |
 | 5 Comparison and report | open |
 
 ## Layout

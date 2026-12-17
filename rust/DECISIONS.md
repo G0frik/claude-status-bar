@@ -109,18 +109,18 @@ go. Without that library (Windows before 10 1903) the older names are used. Time
 point come from GetTimeFormatEx and GetLocaleInfoEx, which matched.
 
 ## ADR-015: One state for all monitors
-Status: proposed (2026-12-17)
+Status: accepted (2026-12-17)
 Context: the C# app gives each monitor's window its own stores, timers and verb.
 Decision: one state and one timer, shown on every window. Files are read once, and both windows show
 the same verb. A change under "Show on" makes new windows but keeps the state.
 
 ## ADR-016: The widget never takes focus
-Status: proposed (2026-12-17)
+Status: accepted (2026-12-17)
 Context: the C# window is activated when it starts and when it is clicked.
 Decision: WS_EX_NOACTIVATE on every window. The menu still takes the foreground, or it would not
 close on a click elsewhere.
 
 ## ADR-017: Static C runtime
-Status: proposed (2026-12-17)
+Status: accepted (2026-12-17)
 Context: the exe needed vcruntime140.dll, which a clean Windows does not have.
 Decision: link it in (`rust/.cargo/config.toml`), for about 100 KB more.
