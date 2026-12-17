@@ -3,11 +3,12 @@
 //! clicks, dots, usage bars, panel, notifications or exit of its own; stop the process to close it.
 
 mod gfx;
-mod state;
-mod verbs;
 
 use gfx::{Icon, Painter, Scene};
-use state::{Session, Sessions};
+use status_core::sessions::{self, SessionStore};
+use status_core::settings::{Settings, Style};
+use status_core::state::Session;
+use status_core::verbs;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -25,7 +26,7 @@ const ANIMATE: usize = 2;
 
 struct App {
     hwnd: HWND,
-    sessions: Sessions,
+    sessions: SessionStore,
     painter: Painter,
     crab: bool,
     session: Session,
@@ -42,7 +43,11 @@ thread_local! {
 
 impl App {
     fn poll(&mut self) {
-        self.session = self.sessions.poll();
+        // The prototype can't tell yet whether a session's process is gone, so it removes no files.
+        let all = self.sessions.poll(unix_now(), |_| false);
+        self.session = sessions::focus(&all, Some(&self.session.id))
+            .cloned()
+            .unwrap_or_default();
         let working = matches!(self.session.state.as_str(), "thinking" | "tool");
         if self.session.state != "thinking" {
             self.verb_since = None;
@@ -111,7 +116,7 @@ impl App {
             _ => ("Claude".into(), resting, false),
         };
         let timer = if timed && s.started_at > 0.0 {
-            state::duration(unix_now() - s.started_at)
+            sessions::duration(unix_now() - s.started_at)
         } else {
             String::new()
         };
@@ -238,10 +243,10 @@ fn main() -> Result<()> {
     let data = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default())
         .join(".claude")
         .join("statusbar");
-    let crab = state::crab_style(&data);
+    let crab = Settings::load(&data).style == Style::CRAB;
     let mut app = App {
         hwnd,
-        sessions: Sessions::new(&data),
+        sessions: SessionStore::new(&data),
         painter: Painter::new(crab)?,
         crab,
         session: Session::default(),

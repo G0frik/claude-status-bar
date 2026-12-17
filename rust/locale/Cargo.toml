@@ -1,0 +1,18 @@
+[package]
+name = "status-locale"
+version = "0.6.0"
+edition = "2024"
+publish = false
+description = "Times and numbers in the user's language, from Windows"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[dependencies.windows]
+version = "0.101.0"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Time",
+]

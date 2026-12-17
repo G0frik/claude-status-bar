@@ -1,0 +1,9 @@
+[package]
+name = "status-core"
+version = "0.6.0"
+edition = "2024"
+publish = false
+description = "The widget's logic, with no Windows calls and no dependencies; clocks and folders are passed in"
+
+[lints.rust]
+unsafe_code = "forbid"
