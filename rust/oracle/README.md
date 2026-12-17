@@ -13,3 +13,9 @@ Build: `dotnet build rust/oracle -c Release -o rust/oracle/bin/out` and the same
 Record: `node rust/oracle/cases.mjs > inputs.jsonl`, then
 `rust-anything app record . --no-traps --name oracle --inputs inputs.jsonl -- rust/oracle/bin/out/oracle.exe`.
 The `ui-describe-*` cases hold this machine's time zone and .NET's culture data.
+
+Replay on the port: `cargo build --release` in `rust/app`, then
+`rust-anything app replay . --build rust/app/target/release/oracle.exe`.
+
+Compare both on random fixtures: `node rust/oracle/fuzz.mjs [rounds] [seed]`. "Refused" fixtures are
+ones the oracle itself can't print, such as an infinite number.
