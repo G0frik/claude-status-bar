@@ -1,8 +1,10 @@
-//! Drawing: Direct2D's software target and DirectWrite into a bitmap, shown with
-//! UpdateLayeredWindow. COM objects are released by the `windows` crate on drop; the GDI
-//! objects are owned by [`Surface`].
+//! Drawing: Direct2D's software target and DirectWrite into a bitmap the size of a window. COM
+//! objects are released by the `windows` crate on drop; the GDI objects are owned by [`Surface`].
+//! Everything a [`Canvas`] offers takes device-independent pixels.
 
-use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT, SIZE};
+use std::cell::OnceCell;
+
+use windows::Win32::Foundation::RECT;
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
@@ -10,36 +12,19 @@ use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::*;
-use windows::Win32::UI::WindowsAndMessaging::{ULW_ALPHA, UpdateLayeredWindow};
 use windows::core::{Result, w};
 use windows_numerics::Vector2;
 
-pub const WINDOW_WIDTH: f32 = 320.0;
-const PILL_WIDTH: f32 = 230.0; // border, padding, icon, label and timer columns
-const ICON: f32 = 18.0;
+use status_core::ui::BRAND;
 
-const BRAND: u32 = 0xFFD9_7757;
-pub const AMBER: u32 = 0xFFF2_BA2E;
-pub const BLUE: u32 = 0xFF5B_A4E6;
+pub const ICON: f32 = 18.0;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Icon {
     Spark(usize),
     Crab(usize),
     Logo,
     Dot(u32),
-}
-
-/// Everything the pill shows; it is redrawn only when this changes.
-#[derive(Clone, PartialEq)]
-pub struct Scene {
-    pub x: i32,
-    pub y: i32,
-    pub height: i32,
-    pub scale: f32,
-    pub label: String,
-    pub timer: String,
-    pub icon: Icon,
 }
 
 macro_rules! png {
@@ -59,16 +44,16 @@ pub const SPARK_FRAMES: usize = SPARK.len();
 pub const CRAB_FRAMES: usize = CRAB.len();
 
 /// A 32-bit top-down bitmap selected into its own memory DC.
-struct Surface {
-    dc: HDC,
+pub struct Surface {
+    pub dc: HDC,
     bitmap: HBITMAP,
     previous: HGDIOBJ,
-    width: i32,
-    height: i32,
+    pub width: i32,
+    pub height: i32,
 }
 
 impl Surface {
-    fn new(width: i32, height: i32) -> Result<Self> {
+    pub fn new(width: i32, height: i32) -> Result<Self> {
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: size_of::<BITMAPINFOHEADER>() as u32,
@@ -117,224 +102,281 @@ impl Drop for Surface {
     }
 }
 
-/// Resources for one scale factor.
+/// Resources for one scale factor. Each set of images is decoded when first drawn.
 struct Scaled {
     scale: f32,
     target: ID2D1DCRenderTarget,
-    spark: Vec<ID2D1Bitmap>,
-    crab: Vec<ID2D1Bitmap>,
-    logo: Vec<ID2D1Bitmap>,
+    brush: ID2D1SolidColorBrush,
+    spark: OnceCell<Vec<ID2D1Bitmap>>,
+    crab: OnceCell<Vec<ID2D1Bitmap>>,
+    logo: OnceCell<Vec<ID2D1Bitmap>>,
+}
+
+#[derive(Clone, Copy)]
+pub enum Font {
+    Ui10,
+    Ui11,
+    Ui12,
+    Ui15,
+    /// Right-aligned.
+    Mono12,
 }
 
 pub struct Painter {
     factory: ID2D1Factory,
-    label: IDWriteTextFormat,
-    timer: IDWriteTextFormat,
-    scaled: Option<Scaled>,
-    surface: Option<Surface>,
-    crab_style: bool,
+    write: IDWriteFactory,
+    fonts: [IDWriteTextFormat; 5], // in Font's order
+    scaled: Vec<Scaled>,
 }
 
 impl Painter {
-    pub fn new(crab_style: bool) -> Result<Self> {
+    pub fn new() -> Result<Self> {
         // SAFETY: factory and format creation with valid, static arguments.
         unsafe {
             let factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
-            let format = |font| -> Result<IDWriteTextFormat> {
+            let format = |font, size| -> Result<IDWriteTextFormat> {
                 let f = write.CreateTextFormat(
                     font,
                     None,
                     DWRITE_FONT_WEIGHT_NORMAL,
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
-                    12.0,
+                    size,
                     w!("en-us"),
                 )?;
                 f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
                 f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                let trimming = DWRITE_TRIMMING {
+                    granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                    ..Default::default()
+                };
+                f.SetTrimming(&trimming, &write.CreateEllipsisTrimmingSign(&f)?)?;
                 Ok(f)
             };
-            let label = format(w!("Segoe UI"))?;
-            let trimming = DWRITE_TRIMMING {
-                granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                ..Default::default()
-            };
-            label.SetTrimming(&trimming, &write.CreateEllipsisTrimmingSign(&label)?)?;
-            let timer = format(w!("Consolas"))?;
-            timer.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
+            let ui = w!("Segoe UI");
+            let mono = format(w!("Consolas"), 12.0)?;
+            mono.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
+            let fonts = [
+                format(ui, 10.0)?,
+                format(ui, 11.0)?,
+                format(ui, 12.0)?,
+                format(ui, 15.0)?,
+                mono,
+            ];
             Ok(Self {
                 factory,
-                label,
-                timer,
-                scaled: None,
-                surface: None,
-                crab_style,
+                write,
+                fonts,
+                scaled: Vec::new(),
             })
         }
     }
 
-    pub fn show(&mut self, hwnd: HWND, scene: &Scene) -> Result<()> {
-        let width = (WINDOW_WIDTH * scene.scale).round() as i32;
-        if self.scaled.as_ref().is_none_or(|s| s.scale != scene.scale) {
-            self.scaled = Some(Scaled::new(&self.factory, scene.scale, self.crab_style)?);
-        }
-        if self
-            .surface
-            .as_ref()
-            .is_none_or(|s| (s.width, s.height) != (width, scene.height))
-        {
-            self.surface = Some(Surface::new(width, scene.height)?);
-        }
-        let (Some(scaled), Some(surface)) = (&self.scaled, &self.surface) else {
-            return Ok(());
+    /// Width of a line of text.
+    pub fn measure(&self, text: &str, font: Font) -> f32 {
+        let utf16: Vec<u16> = text.encode_utf16().collect();
+        let mut metrics = DWRITE_TEXT_METRICS::default();
+        // SAFETY: `metrics` is a live value of the right type.
+        let measured = unsafe {
+            self.write
+                .CreateTextLayout(&utf16, &self.fonts[font as usize], f32::MAX, 100.0)
+                .and_then(|layout| layout.GetMetrics(&mut metrics))
         };
-        if let Err(e) = self.draw(scaled, surface, scene) {
-            self.scaled = None; // made again on the next change
-            return Err(e);
-        }
-        let blend = BLENDFUNCTION {
-            BlendOp: AC_SRC_OVER as u8,
-            SourceConstantAlpha: 255,
-            AlphaFormat: AC_SRC_ALPHA as u8,
-            ..Default::default()
-        };
-        // SAFETY: the DC holds a bitmap of exactly the size passed, and the pointers are to locals.
-        unsafe {
-            UpdateLayeredWindow(
-                hwnd,
-                None,
-                Some(&POINT {
-                    x: scene.x,
-                    y: scene.y,
-                }),
-                Some(&SIZE {
-                    cx: width,
-                    cy: scene.height,
-                }),
-                Some(surface.dc),
-                Some(&POINT::default()),
-                COLORREF(0),
-                Some(&blend),
-                ULW_ALPHA,
-            )
-        }
+        measured.map_or(0.0, |()| metrics.widthIncludingTrailingWhitespace)
     }
 
-    fn draw(&self, scaled: &Scaled, surface: &Surface, scene: &Scene) -> Result<()> {
-        let t = &scaled.target;
-        let height = scene.height as f32 / scene.scale;
-        let (left, right) = (WINDOW_WIDTH - PILL_WIDTH, WINDOW_WIDTH);
-        let middle = height / 2.0;
+    /// Draw a whole surface.
+    pub fn paint(
+        &mut self,
+        surface: &Surface,
+        scale: f32,
+        draw: impl FnOnce(&Canvas),
+    ) -> Result<()> {
+        let at = match self.scaled.iter().position(|s| s.scale == scale) {
+            Some(at) => at,
+            None => {
+                // shortcut: at most 4 scales are kept, raise it for more differently scaled monitors
+                self.scaled.truncate(3);
+                self.scaled.insert(0, Scaled::new(&self.factory, scale)?);
+                0
+            }
+        };
+        let canvas = Canvas {
+            painter: self,
+            scaled: &self.scaled[at],
+            width: surface.width as f32 / scale,
+            height: surface.height as f32 / scale,
+        };
         let bounds = RECT {
             left: 0,
             top: 0,
             right: surface.width,
             bottom: surface.height,
         };
-        // SAFETY: all COM objects belong to `scaled.target`; BeginDraw and EndDraw are paired
-        // because nothing between them returns early once drawing has begun.
+        let target = &canvas.scaled.target;
+        // SAFETY: BeginDraw and EndDraw are paired, as nothing between them returns early. If
+        // `draw` panics, the next EndDraw fails and the target is replaced.
+        let drawn = unsafe {
+            target.BindDC(surface.dc, &bounds).and_then(|()| {
+                target.BeginDraw();
+                target.Clear(None);
+                draw(&canvas);
+                target.EndDraw(None, None)
+            })
+        };
+        if drawn.is_err() {
+            self.scaled.remove(at); // made again on the next change
+        }
+        drawn
+    }
+}
+
+/// A surface being drawn, between BeginDraw and EndDraw.
+pub struct Canvas<'a> {
+    painter: &'a Painter,
+    scaled: &'a Scaled,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl Canvas<'_> {
+    /// To the nearest whole pixel.
+    pub fn snap(&self, v: f32) -> f32 {
+        (v * self.scaled.scale).round() / self.scaled.scale
+    }
+
+    pub fn measure(&self, text: &str, font: Font) -> f32 {
+        self.painter.measure(text, font)
+    }
+
+    fn brush(&self, argb: u32) -> &ID2D1SolidColorBrush {
+        // SAFETY: plain property setter.
+        unsafe { self.scaled.brush.SetColor(&color(argb)) };
+        &self.scaled.brush
+    }
+
+    /// A filled box with corners of radius 7 and a thin border, as WPF's Border draws it.
+    pub fn frame(&self, area: D2D_RECT_F, fill: u32, border: u32) {
+        let line = self.snap(1.0).max(1.0 / self.scaled.scale);
+        self.round(inset(area, line), 7.0 - line / 2.0, fill);
+        let (r, half) = (7.0, line / 2.0);
+        let shape = rounded(inset(area, half), r);
+        // SAFETY: see `paint`: drawing has begun, and the brush is the target's own.
         unsafe {
-            let brush = t.CreateSolidColorBrush(&color(0x5926_2626), None)?;
-            t.BindDC(surface.dc, &bounds)?;
-            t.BeginDraw();
-            t.Clear(None);
-            t.FillRoundedRectangle(
-                &rounded(left + 1.0, 4.0, right - 1.0, height - 4.0, 6.5),
-                &brush,
-            );
-            brush.SetColor(&color(0x22FF_FFFF));
-            t.DrawRoundedRectangle(
-                &rounded(left + 0.5, 3.5, right - 0.5, height - 3.5, 7.0),
-                &brush,
-                1.0,
-                None,
-            );
-
-            let x = left + 10.0;
-            let frame = match scene.icon {
-                Icon::Spark(i) => scaled.spark.get(i),
-                Icon::Crab(i) => scaled.crab.get(i),
-                Icon::Logo => scaled.logo.first(),
-                Icon::Dot(argb) => {
-                    brush.SetColor(&color(argb));
-                    let center = Vector2 {
-                        x: x + ICON / 2.0,
-                        y: middle,
-                    };
-                    t.FillEllipse(
-                        &D2D1_ELLIPSE {
-                            point: center,
-                            radiusX: 4.5,
-                            radiusY: 4.5,
-                        },
-                        &brush,
-                    );
-                    None
-                }
-            };
-            if let Some(bitmap) = frame {
-                let size = bitmap.GetSize();
-                let snap = |v: f32| (v * scene.scale).round() / scene.scale;
-                let (l, u) = (
-                    snap(x + (ICON - size.width) / 2.0),
-                    snap(middle - size.height / 2.0),
-                );
-                t.DrawBitmap(
-                    bitmap,
-                    Some(&rect(l, u, l + size.width, u + size.height)),
-                    1.0,
-                    D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, // already at its final size
-                    None,
-                );
-            }
-
-            let x = x + ICON + 8.0;
-            brush.SetColor(&color(0xFFF0_F0F0));
-            self.text(
-                t,
-                &scene.label,
-                &self.label,
-                rect(x, 0.0, x + 135.0, height),
-                &brush,
-            );
-            brush.SetColor(&color(0xFFC0_C0C0));
-            self.text(
-                t,
-                &scene.timer,
-                &self.timer,
-                rect(x + 135.0, 0.0, x + 181.0, height),
-                &brush,
-            );
-            t.EndDraw(None, None)
+            let brush = self.brush(border);
+            let target = &self.scaled.target;
+            target.DrawRoundedRectangle(&shape, brush, line, None);
         }
     }
 
-    fn text(
-        &self,
-        target: &ID2D1DCRenderTarget,
-        text: &str,
-        format: &IDWriteTextFormat,
-        area: D2D_RECT_F,
-        brush: &ID2D1SolidColorBrush,
-    ) {
-        let utf16: Vec<u16> = text.encode_utf16().collect();
-        // SAFETY: called between BeginDraw and EndDraw with resources of the same target.
+    pub fn round(&self, area: D2D_RECT_F, radius: f32, argb: u32) {
+        // SAFETY: as in `frame`.
         unsafe {
-            target.DrawText(
+            let brush = self.brush(argb);
+            let target = &self.scaled.target;
+            if radius > 0.0 {
+                target.FillRoundedRectangle(&rounded(area, radius), brush);
+            } else {
+                target.FillRectangle(&area, brush);
+            }
+        }
+    }
+
+    /// A dot `size` wide from `left`; a ring lies inside its edge. `opacity` is the fill's only.
+    pub fn dot(&self, left: f32, middle: f32, size: f32, argb: u32, opacity: f32, ring: u32) {
+        let radius = size / 2.0 - if ring == 0 { 0.0 } else { 0.5 };
+        let shape = D2D1_ELLIPSE {
+            point: Vector2 {
+                x: left + size / 2.0,
+                y: middle,
+            },
+            radiusX: radius,
+            radiusY: radius,
+        };
+        let alpha = ((argb >> 24) as f32 * opacity).round() as u32;
+        // SAFETY: as in `frame`.
+        unsafe {
+            let target = &self.scaled.target;
+            let fill = self.brush(alpha << 24 | argb & 0xFF_FFFF);
+            target.FillEllipse(&shape, fill);
+            if ring != 0 {
+                target.DrawEllipse(&shape, self.brush(ring), 1.0, None);
+            }
+        }
+    }
+
+    pub fn line(&self, from: (f32, f32), to: (f32, f32), argb: u32) {
+        let point = |(x, y)| Vector2 { x, y };
+        // SAFETY: as in `frame`.
+        unsafe {
+            let brush = self.brush(argb);
+            let target = &self.scaled.target;
+            target.DrawLine(point(from), point(to), brush, 1.0, None);
+        }
+    }
+
+    /// One line, centred vertically in the area and cut with "…" at its right edge.
+    pub fn text(&self, text: &str, font: Font, area: D2D_RECT_F, argb: u32) {
+        let utf16: Vec<u16> = text.encode_utf16().collect();
+        // SAFETY: as in `frame`.
+        unsafe {
+            self.scaled.target.DrawText(
                 &utf16,
-                format,
+                &self.painter.fonts[font as usize],
                 &area,
-                brush,
+                self.brush(argb),
                 D2D1_DRAW_TEXT_OPTIONS_CLIP,
                 DWRITE_MEASURING_MODE_NATURAL,
+            );
+        }
+    }
+
+    /// Draw only inside the area.
+    pub fn clipped(&self, area: D2D_RECT_F, draw: impl FnOnce()) {
+        // SAFETY: as in `frame`; push and pop are paired.
+        unsafe {
+            let target = &self.scaled.target;
+            target.PushAxisAlignedClip(&area, D2D1_ANTIALIAS_MODE_ALIASED);
+            draw();
+            target.PopAxisAlignedClip();
+        }
+    }
+
+    /// An icon in an 18x18 box.
+    pub fn icon(&self, icon: Icon, left: f32, middle: f32) {
+        let (set, files, tint, frame) = match icon {
+            Icon::Dot(argb) => return self.dot(left + 4.5, middle, 9.0, argb, 1.0, 0),
+            Icon::Spark(i) => (&self.scaled.spark, SPARK, Some(BRAND), i),
+            Icon::Crab(i) => (&self.scaled.crab, CRAB, None, i),
+            Icon::Logo => (&self.scaled.logo, LOGO, Some(BRAND), 0),
+        };
+        if set.get().is_none()
+            && let Ok(images) = self.scaled.load(files, tint)
+        {
+            let _ = set.set(images);
+        }
+        let Some(bitmap) = set.get().and_then(|images| images.get(frame)) else {
+            return;
+        };
+        // SAFETY: as in `frame`; the bitmap is the target's own.
+        unsafe {
+            let size = bitmap.GetSize();
+            let l = self.snap(left + (ICON - size.width) / 2.0);
+            let t = self.snap(middle - size.height / 2.0);
+            self.scaled.target.DrawBitmap(
+                bitmap,
+                Some(&rect(l, t, l + size.width, t + size.height)),
+                1.0,
+                D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, // already at its final size
+                None,
             );
         }
     }
 }
 
 impl Scaled {
-    fn new(factory: &ID2D1Factory, scale: f32, crab_style: bool) -> Result<Self> {
+    fn new(factory: &ID2D1Factory, scale: f32) -> Result<Self> {
         let properties = D2D1_RENDER_TARGET_PROPERTIES {
             r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
             pixelFormat: PIXELS,
@@ -342,37 +384,28 @@ impl Scaled {
             dpiY: 96.0 * scale,
             ..Default::default()
         };
-        // SAFETY: plain creation calls; main.rs initialised COM on this thread.
+        // SAFETY: plain creation calls with live arguments.
         unsafe {
             let target = factory.CreateDCRenderTarget(&properties)?;
             target.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-            let wic: IWICImagingFactory =
-                CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
-            let load = |files: &[&'static [u8]], tint| -> Result<Vec<ID2D1Bitmap>> {
-                files
-                    .iter()
-                    .map(|png| decode(&wic, &target, png, scale, tint))
-                    .collect()
-            };
-            let spark = if crab_style {
-                vec![]
-            } else {
-                load(SPARK, Some(BRAND))?
-            };
-            let crab = if crab_style {
-                load(CRAB, None)?
-            } else {
-                vec![]
-            };
-            let logo = load(LOGO, Some(BRAND))?;
+            let brush = target.CreateSolidColorBrush(&color(0), None)?;
             Ok(Self {
                 scale,
                 target,
-                spark,
-                crab,
-                logo,
+                brush,
+                spark: OnceCell::new(),
+                crab: OnceCell::new(),
+                logo: OnceCell::new(),
             })
         }
+    }
+
+    fn load(&self, files: &[&'static [u8]], tint: Option<u32>) -> Result<Vec<ID2D1Bitmap>> {
+        // SAFETY: COM is initialised on this thread at startup.
+        let wic: IWICImagingFactory =
+            unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)? };
+        let decode = |png: &&'static [u8]| decode(&wic, &self.target, png, self.scale, tint);
+        files.iter().map(decode).collect()
     }
 }
 
@@ -445,7 +478,7 @@ fn color(argb: u32) -> D2D1_COLOR_F {
     D2D1_COLOR_F { r, g, b, a }
 }
 
-fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
+pub fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
     D2D_RECT_F {
         left,
         top,
@@ -454,9 +487,13 @@ fn rect(left: f32, top: f32, right: f32, bottom: f32) -> D2D_RECT_F {
     }
 }
 
-fn rounded(left: f32, top: f32, right: f32, bottom: f32, radius: f32) -> D2D1_ROUNDED_RECT {
+fn inset(r: D2D_RECT_F, by: f32) -> D2D_RECT_F {
+    rect(r.left + by, r.top + by, r.right - by, r.bottom - by)
+}
+
+fn rounded(rect: D2D_RECT_F, radius: f32) -> D2D1_ROUNDED_RECT {
     D2D1_ROUNDED_RECT {
-        rect: rect(left, top, right, bottom),
+        rect,
         radiusX: radius,
         radiusY: radius,
     }
