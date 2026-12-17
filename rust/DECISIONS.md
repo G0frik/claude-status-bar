@@ -1,7 +1,6 @@
 # Decisions
 
-`proposed` ones wait for the user's answer at the Phase 1 checkpoint. A changed decision gets a new
-ADR that supersedes the old one.
+A changed decision gets a new ADR that supersedes the old one.
 
 ## ADR-001: Base and baseline
 Status: accepted (2026-12-17)
@@ -42,7 +41,7 @@ must not cross a window procedure.
 Decision: catch unwinds at the window-procedure boundary and log them the same way.
 
 ## ADR-006: Keep the oracle out of the real ~/.claude
-Status: proposed
+Status: accepted (2026-12-17)
 Context: `Settings.Path` and `StateStore.Dir` are fixed to the Windows user profile, and touching
 `Settings` loads the real file. Linking the files unchanged is not enough.
 Decision: the oracle defines its own `ClaudeStatusBar.Environment`, which C# name lookup should
@@ -51,25 +50,25 @@ throws. The first step only prints the resolved path; nothing is written until i
 Consequences: not tested yet.
 
 ## ADR-007: Logic inside the WPF window class
-Status: proposed
+Status: accepted (2026-12-17)
 Context: usage texts, bar heights, dot selection, verb choice, positioning and the exit timer live
 in `OverlayWindow.xaml.cs`, which the non-WPF oracle cannot link.
-Decision: cargo tests written from the source, reported as not verified against the original.
-Alternative: a second oracle that enables WPF and calls the private static helpers by reflection.
+Decision: a second oracle that enables WPF and calls the private static helpers by reflection.
+What it cannot reach that way gets cargo tests and is reported as not verified against the original.
 
 ## ADR-008: Menu appearance
-Status: proposed
+Status: accepted (2026-12-17)
 Decision: the native Win32 menu with the same items, order, checks and texts. It will not look
 exactly like WPF's menu. Alternative: draw our own to match.
 
 ## ADR-009: check-ui.ps1 -Target panel
-Status: proposed
+Status: accepted (2026-12-17)
 Context: the script takes the widest window as the widget. The widget is 320 wide and the sessions
 panel 440, so with the panel open the two are swapped. By reading, this fails for the C# app too.
 Decision: run it on the C# baseline first. If it fails there, fix it in a copy under `rust/tools/`.
 
 ## ADR-010: Measuring
-Status: proposed
+Status: accepted (2026-12-17)
 Context: one mutex allows one instance, so the installed widget must be stopped. `measure.ps1`
 divides CPU by all logical cores (20 here) and rounds to 0.01, which is 0.2% of one core.
 Decision: stop the installed widget for each measuring session and start it again afterwards. Use a
