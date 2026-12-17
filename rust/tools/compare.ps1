@@ -4,8 +4,10 @@
 
 .DESCRIPTION
   Copies each build's folder to its own temp folder, starts it, checks that the running process is
-  that copy, waits -WarmUp seconds, then samples for -Seconds. CPU is the process's total processor
-  time over the whole span as a percentage of ONE core (tools/measure.ps1 divides by all cores).
+  that copy, waits -WarmUp seconds, then samples for -Seconds. CPU is a percentage of ONE core
+  (tools/measure.ps1 divides by all cores), from the process's cycle counter: processor time is
+  charged per 15.6 ms clock tick, so it misses most of a short burst that a timer starts. It is
+  still reported, as tickCpuPct. Cycles become time through a rate measured at the start.
   Memory, handles, GDI and USER objects are medians of samples taken every 2 s.
   Appends one JSON object per run to -Out.
 
@@ -26,7 +28,29 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-Add-Type -Name Gui -Namespace Compare -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr hProcess, uint flags);'
+Add-Type -Name Gui -Namespace Compare -MemberDefinition @'
+[DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr hProcess, uint flags);
+[DllImport("kernel32.dll", SetLastError = true)] static extern bool QueryProcessCycleTime(IntPtr h, out ulong cycles);
+[DllImport("kernel32.dll")] static extern bool QueryThreadCycleTime(IntPtr h, out ulong cycles);
+[DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread();
+public static ulong Cycles(IntPtr process) {
+    ulong c; if (!QueryProcessCycleTime(process, out c)) throw new System.ComponentModel.Win32Exception(); return c;
+}
+// Cycles per second of a busy thread; the best of several tries is the least interrupted one.
+public static double Rate() {
+    double best = 0;
+    for (int i = 0; i < 10; i++) {
+        ulong a, b; var t = System.Diagnostics.Stopwatch.StartNew();
+        QueryThreadCycleTime(GetCurrentThread(), out a);
+        while (t.ElapsedMilliseconds < 100) { }
+        QueryThreadCycleTime(GetCurrentThread(), out b);
+        best = Math.Max(best, (b - a) / t.Elapsed.TotalSeconds);
+    }
+    return best;
+}
+'@
+
+$rate = [Compare.Gui]::Rate()
 
 function Stop-Widget {
     Get-Process ClaudeStatusBar -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -62,7 +86,7 @@ try {
             }
             $samples = @(); $states = @()
             $clock = [Diagnostics.Stopwatch]::StartNew()
-            $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds
+            $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; $cycles = [Compare.Gui]::Cycles($p.Handle)
             while ($clock.Elapsed.TotalSeconds -lt $Seconds) {
                 Start-Sleep -Seconds 2
                 if ($p.HasExited) { throw "$name exited during the run" }
@@ -73,10 +97,12 @@ try {
                 }
                 $states += Get-States
             }
-            $cpu = $p.TotalProcessorTime.TotalSeconds - $cpu
+            $cycles = [Compare.Gui]::Cycles($p.Handle) - $cycles
+            $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds - $cpu
             $result = [ordered]@{
                 scenario = $Scenario; build = $name; run = $run; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
-                cpuPctOneCore = [math]::Round($cpu / $clock.Elapsed.TotalSeconds * 100, 3)
+                cpuPctOneCore = [math]::Round($cycles / $rate / $clock.Elapsed.TotalSeconds * 100, 3)
+                tickCpuPct = [math]::Round($cpu / $clock.Elapsed.TotalSeconds * 100, 3); ghz = [math]::Round($rate / 1e9, 3)
                 privateMB = [math]::Round((Get-Median $samples.private), 1); workingMB = [math]::Round((Get-Median $samples.working), 1)
                 handles = Get-Median $samples.handles; gdi = Get-Median $samples.gdi; user = Get-Median $samples.user
                 states = (($states | Group-Object | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join " ")

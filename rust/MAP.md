@@ -11,8 +11,8 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 
 | Phase | State |
 |---|---|
-| 1 Plan | waiting at checkpoint |
-| 2 Prototype, measured against the baseline | open |
+| 1 Plan | done |
+| 2 Prototype, measured against the baseline | waiting at checkpoint |
 | 3 Logic crate, verified by replay | open |
 | 4 Full widget | open |
 | 5 Comparison and report | open |

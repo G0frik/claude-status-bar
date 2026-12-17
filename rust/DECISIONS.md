@@ -73,3 +73,21 @@ Context: one mutex allows one instance, so the installed widget must be stopped.
 divides CPU by all logical cores (20 here) and rounds to 0.01, which is 0.2% of one core.
 Decision: stop the installed widget for each measuring session and start it again afterwards. Use a
 new script in `rust/tools/` that reports % of one core from total processor time.
+
+## ADR-011: CPU time from the cycle counter
+Status: accepted (2026-12-17), refines ADR-010
+Context: Windows charges processor time per 15.6 ms clock tick. Both apps wake on a timer and work
+for under a millisecond, so ticks miss most of it: in a 20 s trial the prototype showed 0% by ticks
+and 0.76% by cycles. The first three pairs of Phase 2 were measured by ticks and discarded.
+Decision: `rust/tools/compare.ps1` uses QueryProcessCycleTime with a rate calibrated at the start,
+and keeps the tick figure as `tickCpuPct`.
+Consequences: `tools/measure.ps1` and the figures in PR #10 use ticks, so they are not comparable
+with these and probably read low. Work done for the app by other processes (dwm.exe composing the
+layered windows) is in neither.
+
+## ADR-012: Timer rate
+Status: accepted (2026-12-17)
+Context: the crab is set to 12.5 fps, but Windows timers round 80 ms up to 93.75 ms. Both apps were
+seen changing the icon 9.0 to 9.1 times a second; 17 of the 20 frame steps change the picture, so
+both really run at about 10.7 fps.
+Decision: keep the plain Win32 timer, which matches the C# app. No high-resolution timer.
