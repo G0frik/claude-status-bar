@@ -91,3 +91,19 @@ Context: the crab is set to 12.5 fps, but Windows timers round 80 ms up to 93.75
 seen changing the icon 9.0 to 9.1 times a second; 17 of the 20 frame steps change the picture, so
 both really run at about 10.7 fps.
 Decision: keep the plain Win32 timer, which matches the C# app. No high-resolution timer.
+
+## ADR-013: No crates in the logic
+Status: proposed (2026-12-17), for the Phase 3 checkpoint, replaces the crates named for the logic in ADR-003
+Context: serde_json refuses a whole file over one lone surrogate, which the original reads past
+unless it needs that string; usage.json is compared by how its numbers were written; numbers and
+escapes come out differently. The patterns in `ChatTabLink.cs` are three fixed shapes.
+Decision: `rust/core` has its own strict JSON reader and writer and plain string matching instead
+of serde_json and regex, and no dependencies.
+Consequences: about 350 more lines to keep, checked by replay and `rust/oracle/fuzz.mjs`.
+
+## ADR-014: Weekday names from ICU
+Status: proposed (2026-12-17), for the Phase 3 checkpoint
+Context: .NET takes weekday names from Windows' ICU library ("пт"); GetDateFormatEx gives "Пт".
+Decision: `rust/locale` loads icu.dll from the system folder, reads the seven names once and lets it
+go. Without that library (Windows before 10 1903) the older names are used. Times and the decimal
+point come from GetTimeFormatEx and GetLocaleInfoEx, which matched.

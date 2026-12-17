@@ -12,34 +12,39 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 | Phase | State |
 |---|---|
 | 1 Plan | done |
-| 2 Prototype, measured against the baseline | waiting at checkpoint |
-| 3 Logic crate, verified by replay | open |
+| 2 Prototype, measured against the baseline | done |
+| 3 Logic crate, verified by replay | waiting at checkpoint |
 | 4 Full widget | open |
 | 5 Comparison and report | open |
 
-## Planned layout
+## Layout
 
 | Path | What |
 |---|---|
-| `rust/core` | logic crate: no `unsafe`, no Windows API; clock, process and window data passed in |
+| `rust/core` | logic crate: no `unsafe`, no Windows API, no dependencies; clock, process and window data passed in |
+| `rust/locale` | weekdays, times and the decimal point in the user's language, from Windows |
 | `rust/widget` | the app, `ClaudeStatusBar.exe`; `unsafe` only in its Win32, drawing and sound modules |
-| `rust/app` | test CLI with the oracle's commands (rust-anything's front door) |
-| `rust/oracle` | C# console app linking the original non-WPF files |
+| `rust/app` | test CLI with the oracle's commands (rust-anything's front door), never shipped |
+| `rust/oracle` | C# console app linking the original non-WPF files; `fuzz.mjs` compares it with the port |
+| `rust/oracle-wpf` | the same for private helpers of the WPF windows |
 | `rust/app-cases` | recorded cases |
 | `rust/tools` | measuring scripts |
 
-## Logic units, in port order
+## Logic units
 
-| Unit | C# source | State |
-|---|---|---|
-| json, shared file | `SharedFile.cs` | open |
-| state | `StateStore.cs` | open |
-| settings | `Settings.cs` | open |
-| usage | `UsageStore.cs`, `UsageFile.cs`, `UsageUpdater.cs` | open |
-| sessions, focus, names, order, texts | `Sessions.cs` | open |
-| transitions, policy, toast layout | `SessionTransitions.cs` | open |
-| window resolving | `SessionWindows.cs` (pure part) | open |
-| chat tab | `ChatTabLink.cs`, `ChatTabOpener.cs` (pure parts) | open |
+All in `rust/core/src`, matched by replay.
+
+| Module | C# source |
+|---|---|
+| `json`, `text`, `files`, `date` | .NET's own rules, `SharedFile.cs` |
+| `state` | `StateStore.cs` |
+| `settings` | `Settings.cs` |
+| `usage` | `UsageStore.cs`, `UsageFile.cs`, `UsageUpdater.cs` |
+| `sessions` | `Sessions.cs` |
+| `transitions` | `SessionTransitions.cs` |
+| `windows` | `SessionWindows.cs` (pure part) |
+| `chat_tab` | `ChatTabLink.cs`, `ChatTabOpener.cs` (pure parts) |
+| `ui` | toast layout; usage text, bars and dots of `OverlayWindow.xaml.cs`; text of `ToastWindow.cs` |
 
 ## rust-anything findings
 
@@ -47,7 +52,11 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
   that `OverlayWindow`, `SessionsPanel`, `ToastWindow`, `IconRenderer`, `OverlayManager` and `App`
   need WPF. Those are rewritten, not ported.
 - Most exports cannot cross its C# bridge (delegates, interfaces): 7 of 9 in `SessionWindows.cs`, 4
-  of 5 in `ChatTabOpener.cs`. Recording the whole oracle is the main proof; `gate` covers few units.
+  of 5 in `ChatTabOpener.cs`. Recording the whole oracle is the
+  proof instead; no unit was bridged, so `gate` was never run.
+
+- `app wire` only takes bridged units, so `rust/app/src/units` is written by hand. Running `wire`
+  would overwrite its `mod.rs`.
 
 ## Out of scope
 

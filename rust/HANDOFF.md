@@ -1,10 +1,29 @@
 # Handoff
 
-Phase 2 is done and waits for the user at its checkpoint: continue to Phase 3 or stop.
+Phase 3 is done and waits for the user at its checkpoint: continue to Phase 4 or stop.
 
 - Branch `rust/native-widget`, base and baseline `7dd835a`. Local commits only.
 - Read [MAP.md](MAP.md) and [DECISIONS.md](DECISIONS.md); all decisions so far are accepted.
 - Load the `rust-anything` skill and its `whole-app.md` and `languages/csharp.md`.
+
+## Phase 3 result
+
+- Recorded cases: 121 of 121 match on the port, 0 fallbacks, no accepted differences.
+- Random fixtures (seeds 20261217 and 777): 180,615 results compared, 0 differ. An earlier run found
+  one difference, property names holding a lone surrogate; fixed, with a test.
+- 10 cargo tests. No unit was bridged, so `gate` was not run. `app record` lists 36 obligations with
+  no recorded case, because it can't link the oracle's commands to C# exports; waiving or binding
+  them is the user's decision.
+
+Not verified against the original, so for Phase 4 to write and test:
+
+- live process and window lookups, `HasExited`, bringing a window forward, starting the editor
+- the log files (`CappedLog`), the exit timer (`CheckLifecycle`), positioning, verb choice
+- dates in a usage response that aren't ISO 8601 (the port reads them as unknown)
+- `ui-describe-*` hold for this machine's time zone and Windows version
+
+The prototype now uses the logic crate but has not been run since. It doesn't remove files of ended
+sessions yet: that needs the live process lookup.
 
 ## Phase 2 result
 
@@ -29,10 +48,6 @@ the primary one.
 - Rust: `cargo build --release` in `rust/`.
 - `rust/tools/compare.ps1` stops the installed widget; pass `-Restore` to start it again.
 
-## Not done
+`cargo audit` is not installed. The prototype was checked by eye at 100% scaling only.
 
-- The oracle's isolation (ADR-006) is untested. `cargo audit` is not installed.
-- The prototype reads session files with its own small parser (`widget/src/state.rs`); Phase 3's
-  logic crate replaces it. It is checked by eye at 100% scaling only.
-
-Next: Phase 3, starting with the oracle printing its resolved data folder and writing nothing.
+Next: Phase 4, the full widget on top of `rust/core` (see CHECKLIST.md).
