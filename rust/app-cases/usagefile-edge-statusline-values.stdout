@@ -1,0 +1,9 @@
+{"usage":"{\u0022fiveHour\u0022:{\u0022pct\u0022:10,\u0022resetsAt\u0022:0},\u0022sevenDay\u0022:null,\u0022ts\u0022:5}","ts":5,"log":[]}
+{"usage":"{\u0022fiveHour\u0022:{\u0022pct\u0022:10,\u0022resetsAt\u0022:0},\u0022sevenDay\u0022:null,\u0022source\u0022:\u0022api\u0022,\u0022ts\u0022:1}","ts":1,"log":["api        wrote usage.json  5h=10%  7d=-"]}
+{"usage":"{\u0022sevenDay\u0022:null, \u0022fiveHour\u0022 : { \u0022pct\u0022 : 10 , \u0022resetsAt\u0022 : 0 } }","ts":0,"log":[]}
+{"usage":"{\u0022fiveHour\u0022:{\u0022pct\u0022:10,\u0022resetsAt\u0022:0},\u0022sevenDay\u0022:null,\u0022source\u0022:\u0022api\u0022,\u0022ts\u0022:1}","ts":1,"log":["api        wrote usage.json  5h=10%  7d=-"]}
+{"usage":"{\u0022fiveHour\u0022:{\u0022pct\u0022:10,\u0022resetsAt\u0022:0}}","ts":0,"log":[]}
+{"usage":"{\u0022fiveHour\u0022:{\u0022pct\u0022:10,\u0022resetsAt\u0022:0},\u0022sevenDay\u0022:null,\u0022source\u0022:\u0022api\u0022,\u0022ts\u0022:1}","ts":1,"log":["api        wrote usage.json  5h=10%  7d=-"]}
+{"usage":"{\u0022ts\u0022:\u0022x\u0022}","ts":0,"log":[]}
+{"usage":"[]","ts":0,"log":[]}
+{"usage":"{\u0022ts\u0022:7.5}","ts":7.5,"log":[]}

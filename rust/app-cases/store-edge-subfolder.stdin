@@ -1,0 +1,1 @@
+{"steps":[{"now":1800000000,"mkdir":[".claude/statusbar/sessions.d/folder"],"write":{".claude/statusbar/sessions.d/a":"{\"state\":\"tool\",\"label\":\"\",\"project\":\"proj\",\"sessionId\":\"raw-id\",\"transcript\":\"\",\"startedAt\":0,\"ts\":1800000000}"}}]}

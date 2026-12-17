@@ -1,0 +1,1 @@
+{"steps":[{"now":1800000000,"write":{"t.jsonl":{"b64":"/8Mo4oJ7InRleHQiOiJbUmVxdWVzdCBpbnRlcnJ1cHRlZCBieSB1c2VyXSJ9"},".claude/statusbar/sessions.d/a":"{\"state\":\"thinking\",\"label\":\"\",\"project\":\"proj\",\"sessionId\":\"raw-id\",\"transcript\":\"{dir}/t.jsonl\",\"startedAt\":0,\"ts\":1800000000}"}}]}

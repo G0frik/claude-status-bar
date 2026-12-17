@@ -1,0 +1,6 @@
+{"usage":null,"ts":0,"log":["(nothing parsed)"]}
+{"usage":null,"ts":0,"log":["(nothing parsed)"]}
+{"usage":null,"ts":0,"log":["(nothing parsed)"]}
+{"usage":null,"ts":0,"log":["(nothing parsed)"]}
+{"usage":"{\u0022fiveHour\u0022:null,\u0022sevenDay\u0022:{\u0022pct\u0022:1,\u0022resetsAt\u0022:0},\u0022source\u0022:\u0022api\u0022,\u0022ts\u0022:1}","ts":1,"log":["api        wrote usage.json  5h=-  7d=1%"]}
+{"usage":"{\u0022fiveHour\u0022:null,\u0022sevenDay\u0022:{\u0022pct\u0022:1,\u0022resetsAt\u0022:0},\u0022source\u0022:\u0022api\u0022,\u0022ts\u0022:1}","ts":1,"log":["(error)"]}

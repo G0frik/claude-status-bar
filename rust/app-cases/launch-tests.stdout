@@ -1,0 +1,34 @@
+{"fileName":"C:\\Program Files\\Microsoft VS Code\\Code.exe","arguments":["--open-url","--","vscode://anthropic.claude-code/open?session=3f2b8c1e-7a4d-4e9b-9c6a-1d5e0f2a8b47"],"workingDirectory":"C:\\Program Files\\Microsoft VS Code","useShellExecute":false,"createNoWindow":true}
+{"fileName":"Code.exe","arguments":["--open-url","--","a b"],"workingDirectory":"","useShellExecute":false,"createNoWindow":true}
+{"fileName":"C:\\Code.exe","arguments":["--open-url","--",""],"workingDirectory":"C:\\","useShellExecute":false,"createNoWindow":true}
+{"fileName":"C:/a/b/Code.exe","arguments":["--open-url","--","x"],"workingDirectory":"C:\\a\\b","useShellExecute":false,"createNoWindow":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":true}
+{"removed":false}
+{"removed":false}
+{"removed":false}
+{"removed":false}
+{"removed":false}
+{"removed":false}
+{"removed":true}
+{"removed":false}
+{"removed":true}
+{"removed":false}
+{"removed":false}
+{"enter":true}
+{"enter":false}
+{"enter":true}
+{"enter":false}
+{"enter":true}
+{"enter":true}
+{"enter":true}
+{"enter":false}
+{"enter":true}

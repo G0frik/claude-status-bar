@@ -1,0 +1,2 @@
+{"anyTracked":true,"sessions":[{"session":{"state":"tool","label":"x","tool":"","project":"proj","sessionId":"a","title":"","transcript":"","startedAt":5,"ts":1799999100,"pid":7,"detail":"d","lastTurnSeconds":0},"conversation":null}],"files":["a"]}
+{"anyTracked":true,"sessions":[{"session":{"state":"idle","label":"","tool":"","project":"proj","sessionId":"a","title":"","transcript":"","startedAt":0,"ts":1799999099,"pid":7,"detail":"","lastTurnSeconds":0},"conversation":null}],"files":["a"]}
