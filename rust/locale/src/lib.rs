@@ -73,6 +73,12 @@ fn read(buffer: &mut [u16], fill: impl FnOnce(&mut [u16]) -> i32) -> Option<Stri
     Some(String::from_utf16_lossy(buffer.get(..length)?))
 }
 
+/// A unix time as "22:05:09" in the user's time zone. None when it is past the year 9999.
+pub fn clock(unix_seconds: i64) -> Option<String> {
+    let t = local_time(unix_seconds)?;
+    Some(format!("{:02}:{:02}:{:02}", t.wHour, t.wMinute, t.wSecond))
+}
+
 fn local_time(unix_seconds: i64) -> Option<SYSTEMTIME> {
     if !(0..=253_402_300_799).contains(&unix_seconds) {
         return None;
@@ -117,5 +123,6 @@ mod tests {
         assert!(!user.name.is_empty());
         assert!(user.day_and_time(MONDAY).is_some());
         assert!(user.day_and_time(i64::MAX).is_none());
+        assert!(clock(MONDAY).unwrap().ends_with(":00"));
     }
 }
