@@ -93,7 +93,7 @@ both really run at about 10.7 fps.
 Decision: keep the plain Win32 timer, which matches the C# app. No high-resolution timer.
 
 ## ADR-013: No crates in the logic
-Status: proposed (2026-12-17), for the Phase 3 checkpoint, replaces the crates named for the logic in ADR-003
+Status: accepted (2026-12-17), replaces the crates named for the logic in ADR-003
 Context: serde_json refuses a whole file over one lone surrogate, which the original reads past
 unless it needs that string; usage.json is compared by how its numbers were written; numbers and
 escapes come out differently. The patterns in `ChatTabLink.cs` are three fixed shapes.
@@ -102,8 +102,25 @@ of serde_json and regex, and no dependencies.
 Consequences: about 350 more lines to keep, checked by replay and `rust/oracle/fuzz.mjs`.
 
 ## ADR-014: Weekday names from ICU
-Status: proposed (2026-12-17), for the Phase 3 checkpoint
+Status: accepted (2026-12-17)
 Context: .NET takes weekday names from Windows' ICU library ("пт"); GetDateFormatEx gives "Пт".
 Decision: `rust/locale` loads icu.dll from the system folder, reads the seven names once and lets it
 go. Without that library (Windows before 10 1903) the older names are used. Times and the decimal
 point come from GetTimeFormatEx and GetLocaleInfoEx, which matched.
+
+## ADR-015: One state for all monitors
+Status: proposed (2026-12-17)
+Context: the C# app gives each monitor's window its own stores, timers and verb.
+Decision: one state and one timer, shown on every window. Files are read once, and both windows show
+the same verb. A change under "Show on" makes new windows but keeps the state.
+
+## ADR-016: The widget never takes focus
+Status: proposed (2026-12-17)
+Context: the C# window is activated when it starts and when it is clicked.
+Decision: WS_EX_NOACTIVATE on every window. The menu still takes the foreground, or it would not
+close on a click elsewhere.
+
+## ADR-017: Static C runtime
+Status: proposed (2026-12-17)
+Context: the exe needed vcruntime140.dll, which a clean Windows does not have.
+Decision: link it in (`rust/.cargo/config.toml`), for about 100 KB more.

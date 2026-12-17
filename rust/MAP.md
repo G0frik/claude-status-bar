@@ -13,8 +13,8 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 |---|---|
 | 1 Plan | done |
 | 2 Prototype, measured against the baseline | done |
-| 3 Logic crate, verified by replay | waiting at checkpoint |
-| 4 Full widget | open |
+| 3 Logic crate, verified by replay | done |
+| 4 Full widget | waiting at checkpoint |
 | 5 Comparison and report | open |
 
 ## Layout
@@ -28,7 +28,7 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 | `rust/oracle` | C# console app linking the original non-WPF files; `fuzz.mjs` compares it with the port |
 | `rust/oracle-wpf` | the same for private helpers of the WPF windows |
 | `rust/app-cases` | recorded cases |
-| `rust/tools` | measuring scripts |
+| `rust/tools` | measuring scripts; `check-ui.ps1`, a fixed copy of the one in `tools/` |
 
 ## Logic units
 
@@ -45,6 +45,21 @@ All in `rust/core/src`, matched by replay.
 | `windows` | `SessionWindows.cs` (pure part) |
 | `chat_tab` | `ChatTabLink.cs`, `ChatTabOpener.cs` (pure parts) |
 | `ui` | toast layout; usage text, bars and dots of `OverlayWindow.xaml.cs`; text of `ToastWindow.cs` |
+
+## Widget modules
+
+In `rust/widget/src`. `unsafe` only in the ones marked *.
+
+| Module | What |
+|---|---|
+| `main`, `app` | start, dispatch; the tick, animation, input and settings |
+| `logic` | positioning, monitor choice, verb, exit timer; no Windows |
+| `pill`, `panel`, `tip`, `toast` | what each window shows, its hit areas and drawing |
+| `layer`* | layered windows: input, timers, fades, message loop |
+| `gfx`* | Direct2D and DirectWrite on a bitmap |
+| `os`* | monitors, tray, processes, windows, foreground, time |
+| `menu`*, `sound`* | native menu; chime through MCI |
+| `opener`, `log` | chat tab; usage.log, open.log, debug errors |
 
 ## rust-anything findings
 

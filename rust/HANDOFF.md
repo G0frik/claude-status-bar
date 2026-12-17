@@ -1,53 +1,46 @@
 # Handoff
 
-Phase 3 is done and waits for the user at its checkpoint: continue to Phase 4 or stop.
+Phase 4 is built and waits for the user at its checkpoint: the look by eye, and a real 150% display.
 
 - Branch `rust/native-widget`, base and baseline `7dd835a`. Local commits only.
-- Read [MAP.md](MAP.md) and [DECISIONS.md](DECISIONS.md); all decisions so far are accepted.
-- Load the `rust-anything` skill and its `whole-app.md` and `languages/csharp.md`.
+- Read [MAP.md](MAP.md), [DECISIONS.md](DECISIONS.md) (015 to 017 are proposed) and
+  [CHECKLIST.md](CHECKLIST.md) (the result of each item).
 
-## Phase 3 result
+## Phase 4 result
 
-- Recorded cases: 121 of 121 match on the port, 0 fallbacks, no accepted differences.
-- Random fixtures (seeds 20261217 and 777): 180,615 results compared, 0 differ. An earlier run found
-  one difference, property names holding a lone surrogate; fixed, with a test.
-- 10 cargo tests. No unit was bridged, so `gate` was not run. `app record` lists 36 obligations with
-  no recorded case, because it can't link the oracle's commands to C# exports; waiving or binding
-  them is the user's decision.
+- 26 cargo tests, fmt, clippy with `-D warnings`, and `tools/verify-offline.ps1` pass.
+  `cargo audit` is not installed, so it was not run.
+- `rust/tools/check-ui.ps1`: usage, panel (6 and 14 rows), menu, open pass. notify showed up to 3
+  aligned notifications but failed on focus, because the user was switching windows; sampled
+  directly, the widget was never the foreground process. opentab was not run: open.log shows the
+  link was launched, the tab's title was not checked.
+- The original `tools/check-ui.ps1 -Target panel` fails on the C# widget too, as expected (ADR-009).
+- 40 panel openings: GDI objects, handles and memory level.
 
-Not verified against the original, so for Phase 4 to write and test:
+Not checked: a real 150% display, a scaling change while running, a top or side taskbar, a
+fullscreen app, Windows refusing the foreground, the sound by ear, Windows 11.
 
-- live process and window lookups, `HasExited`, bringing a window forward, starting the editor
-- the log files (`CappedLog`), the exit timer (`CheckLifecycle`), positioning, verb choice
-- dates in a usage response that aren't ISO 8601 (the port reads them as unknown)
-- `ui-describe-*` hold for this machine's time zone and Windows version
+## Testing without the real ~/.claude
 
-The prototype now uses the logic crate but has not been run since. It doesn't remove files of ended
-sessions yet: that needs the live process lookup.
+The Rust app takes its home folder from `USERPROFILE`, so a run with that set to a temp folder is
+isolated. The C# app ignores it and always uses the real one. Stop the installed widget first (one
+instance per user) and start `dist/ClaudeStatusBar.exe` again afterwards. That one is the *online*
+build: use the baseline build for comparisons.
 
-## Phase 2 result
+## Earlier results
 
-One working session, crab, one window each, 3 alternating runs of 120 s, medians. Every run is in
-[results/phase2.jsonl](results/phase2.jsonl) (`run` is always 1: each pair was its own call).
-
-| | C# | Prototype |
-|---|---|---|
-| CPU, % of one core | 1.201 (1.168 to 1.209) | 0.763 (0.751 to 0.767) |
-| Private MB | 141.3 | 6.0 |
-| Working set MB | 174.1 | 15.3 |
-| Handles / GDI / USER | 1968 / 22 / 26 | 159 / 4 / 6 |
-
-The prototype has only the icon, label and timer, so this is the likely floor, not a comparison of
-equal apps. The C# window was on the second monitor (`DISPLAY2` in the settings), the prototype on
-the primary one.
+- Phase 3: 121 of 121 recorded cases match on the port, 0 fallbacks; random fixtures compared
+  180,615 results, 0 differ. No unit was bridged, so `gate` was not run. `app record` lists 36
+  obligations with no recorded case; waiving or binding them is the user's decision.
+- Phase 2: every run is in [results/phase2.jsonl](results/phase2.jsonl). Medians, one working
+  session: C# 1.201% of one core, 141.3 MB private; prototype 0.763%, 6.0 MB. The prototype had only
+  the icon, label and timer, so compare the full widget again in Phase 5.
 
 ## Rebuild the measured builds
 
 - C#: `git archive 7dd835a` into a folder outside the repo, then the publish command in `build.ps1`
-  (offline, not self-contained). All 181 C# tests passed on that copy.
+  (offline, not self-contained).
 - Rust: `cargo build --release` in `rust/`.
 - `rust/tools/compare.ps1` stops the installed widget; pass `-Restore` to start it again.
 
-`cargo audit` is not installed. The prototype was checked by eye at 100% scaling only.
-
-Next: Phase 4, the full widget on top of `rust/core` (see CHECKLIST.md).
+Next: Phase 5 (comparison, 30-minute leak run, `rust/COMPARISON.md`) once the user accepts Phase 4.
