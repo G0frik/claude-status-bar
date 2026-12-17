@@ -60,7 +60,7 @@ compared with screenshots of the C# widget and still need the user's own look.
 | N2 | 52 high, as wide as the pill (220 minimum), at most 3, one per session, follow the pill, 150 ms fade, never take focus | ui, eye | pass; the script's focus check was disturbed by the user's own window switches, so focus was sampled directly: never taken |
 | N3 | Finished closes after 6 s, paused under the mouse; permission stays until resolved; × on hover; click opens the session | eye | pass |
 | N4 | None while Windows reports the user busy or the session's window is in front | test | pass for the window in front; a fullscreen app was not tried |
-| N5 | Chime at 70% volume on a finished turn, off by default; extracted to `%TEMP%\ClaudeStatusBar.completion.mp3` | eye (ear) | plays without an error; **your ear** |
+| N5 | Chime at 70% volume on a finished turn, off by default; extracted to `%TEMP%\ClaudeStatusBar.completion.mp3` | eye (ear) | pass: heard by the user |
 
 ## Menu and settings (`OverlayWindow.xaml`, `Settings.cs`)
 
@@ -76,7 +76,7 @@ compared with screenshots of the C# widget and still need the user's own look.
 |---|---|---|---|
 | W1 | Primary monitor: 8 left of the tray (220 from the edge if not found). Others: 120 from the edge. Hidden with a side or missing taskbar; top taskbar supported | test, eye | pass at the bottom of both monitors; top and side taskbar by test only |
 | W2 | One window per selected monitor; only the first notifies, chimes, logs and quits | eye | pass on two monitors |
-| W3 | Per-monitor-v2 DPI: right at 100% and 150%, and after a change while running | eye | **open**: needs a real 150% display (layout seen in a simulated 150% build) |
+| W3 | Per-monitor-v2 DPI: right at 100% and 150%, and after a change while running | eye | pass: checked by the user at 150% |
 | W4 | Left-click opens the session's window (editor, terminal, classic console), restores it if minimised, flashes it if refused | replay, ui | pass: VS Code, classic console, minimised, refused not provoked |
 | W5 | Then its chat tab: panel sessions only, window in front within 500 ms, `/open` route present, once per 2 s, scrubbed environment, no shell | replay, ui | pass: link launched for this session; repeat and skips by replay |
 | W6 | usage.log and open.log beside the exe, 512 KB cap, same lines; errors to hooks.log only with CLAUDE_STATUSBAR_DEBUG=1 | replay, test | pass; hooks.log format by test |
