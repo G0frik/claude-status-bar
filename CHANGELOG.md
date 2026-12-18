@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Clicking a session that runs in T3 Code now switches T3 Code to that session's thread, not just
+  to its window. Reinstall the hooks after updating so they record the thread.
+
 ## [0.7.0] - 2026-12-18
 
 ### Changed

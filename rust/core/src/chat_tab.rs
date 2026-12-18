@@ -57,6 +57,35 @@ pub fn plan(
     })
 }
 
+/// The link that switches T3 Code to a session's thread, when the window is T3 Code's.
+/// `environment`: the text of T3 Code's userdata\environment-id file.
+pub fn t3_plan(
+    thread: &str,
+    environment: Option<&str>,
+    owner_exe: Option<&str>,
+) -> Result<ChatTab, &'static str> {
+    let owner = owner_exe.ok_or("no-process")?;
+    if !starts_with_ascii(file_name(owner), "T3 Code") {
+        return Err("not-t3");
+    }
+    // Ids only: nothing in them can change the link's meaning.
+    let is_id = |s: &str| {
+        !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    };
+    let environment = environment
+        .map(str::trim)
+        .filter(|e| is_id(e))
+        .ok_or("no-environment")?;
+    if !is_id(thread) {
+        return Err("bad-thread");
+    }
+    Ok(ChatTab {
+        editor_exe: owner.to_owned(),
+        uri: format!("t3code://threads/{environment}/{thread}"),
+        extension: "t3code".into(),
+    })
+}
+
 /// A session id, written as Guid.ToString does. Guid.ParseExact also takes surrounding spaces,
 /// and a "+" or "0x" in front of every group but the last eight digits.
 fn parse_id(text: &str) -> Option<String> {
@@ -220,6 +249,23 @@ impl Debounce {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn t3_links_need_the_t3_window_and_plain_ids() {
+        let exe = "C:\\Users\\me\\AppData\\Local\\Programs\\t3code\\T3 Code (Beta).exe";
+        let tab = super::t3_plan("th-1", Some("env-1\r\n"), Some(exe)).unwrap();
+        assert_eq!(tab.uri, "t3code://threads/env-1/th-1");
+        assert_eq!(tab.editor_exe, exe);
+        let plan = |thread, env, owner| super::t3_plan(thread, env, owner).map(|t| t.uri);
+        assert_eq!(
+            plan("th", Some("env"), Some("C:\\Code\\Code.exe")),
+            Err("not-t3")
+        );
+        assert_eq!(plan("th", None, Some(exe)), Err("no-environment"));
+        assert_eq!(plan("a/b?x", Some("env"), Some(exe)), Err("bad-thread"));
+        assert_eq!(plan("", Some("env"), Some(exe)), Err("bad-thread"));
+        assert_eq!(plan("th", Some("env"), None), Err("no-process"));
+    }
+
     /// The weekly extension-contract workflow points CLAUDE_EXT_JS at the current Marketplace
     /// build's extension.js; without it there is nothing to check.
     #[test]

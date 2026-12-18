@@ -57,7 +57,9 @@ process.stdin.on("end", () => {
   // event doesn't change its status.
   // With exec-form hooks the parent process is the session's Claude Code process.
   const pid = process.ppid;
-  if (sessPath && !prev.state) write(sessPath, { state: "idle", label: "", project, sessionId: p.session_id || "", startedAt: 0, ts, pid });
+  // T3 Code's thread, so a click can switch T3 Code to it.
+  const t3Thread = process.env.T3CODE_THREAD_ID || "";
+  if (sessPath && !prev.state) write(sessPath, { state: "idle", label: "", project, sessionId: p.session_id || "", startedAt: 0, ts, pid, t3Thread });
   const transcript = p.transcript_path || prev.transcript || "";
   let state = "idle", label = "", detail = "", startedAt = prev.startedAt || 0, lastTurnSeconds = 0;
   let bg = prev.transcript === transcript ? prev.bg : undefined; // carried between events, updated on stop
@@ -115,7 +117,7 @@ process.stdin.on("end", () => {
     transcript,
     startedAt, ts,
     pid, detail, lastTurnSeconds,
-    bg,
+    bg, t3Thread,
   };
   if (sessPath) write(sessPath, out);
   write(statePath, out);

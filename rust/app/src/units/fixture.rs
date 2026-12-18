@@ -81,6 +81,7 @@ pub fn session(v: &Value) -> Session {
         pid: number(v, "pid") as i32,
         detail: text("detail"),
         last_turn_seconds: number(v, "lastTurnSeconds"),
+        t3_thread: text("t3Thread"),
     }
 }
 
