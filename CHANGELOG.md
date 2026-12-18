@@ -6,11 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 ### Changed
 
-- The widget no longer keeps WPF rendering at the display's refresh rate: the icon animation runs
-  on a timer at its own frame rate, only while a session is working, and the pulsing session dots
-  are capped at 10 frames per second.
+- The widget is rewritten in Rust (Win32 and Direct2D) and no longer needs .NET. It looks and
+  behaves as before and reads the same settings, usage and session files, so updating keeps your
+  choices. Measured against 0.6.0 on the same machine: 59% less CPU when idle, 43% less with one
+  session working, 39% less under load, 9 to 18 times less memory, and a 7 times faster start.
+  The release zip is 0.4 MB instead of 59 MB, as it no longer bundles the .NET runtime.
+- The online build (`.\build.ps1 -Online`) fetches usage over WinHTTP, Windows' own HTTP library.
+  The offline build, the only one released, still has no network code;
+  `tools/verify-offline.ps1` now also checks that it doesn't load WinHTTP.
+
+### Removed
+
+- The C# (WPF) app. Version 0.6.0 is its last release.
 
 ## [0.6.0] - 2026-12-16
 
@@ -176,7 +187,8 @@ Initial release. A Windows port of the macOS
 - One-click `setup.bat` / `uninstall.bat`, plus `build.ps1` for building and packaging.
 - Self-contained release build that bundles the .NET runtime.
 
-[Unreleased]: https://github.com/G0frik/claude-status-bar/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/G0frik/claude-status-bar/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/G0frik/claude-status-bar/releases/tag/v0.7.0
 [0.6.0]: https://github.com/G0frik/claude-status-bar/releases/tag/v0.6.0
 [0.5.0]: https://github.com/G0frik/claude-status-bar/releases/tag/v0.5.0
 [0.4.0]: https://github.com/G0frik/claude-status-bar/releases/tag/v0.4.0

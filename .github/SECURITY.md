@@ -16,7 +16,7 @@ Fixes go into `main` and the next release. Only the latest release is supported.
 
 ## Scope
 
-Claude Status Bar is a local desktop utility: a WPF taskbar widget plus Node.js scripts that
+Claude Status Bar is a local desktop utility: a native (Rust) taskbar widget plus Node.js scripts that
 Claude Code runs as hooks. It never runs elevated, installs no service or autostart entry beyond
 the Claude Code hooks, injects into no other process, and sends no telemetry.
 

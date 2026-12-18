@@ -1,5 +1,15 @@
 # Handoff
 
+## Switched to Rust (0.7.0)
+
+The migration is finished. The user approved the switch: 0.7.0 releases the Rust offline build,
+and the C# app (`src/`, `tests/`), `rust/oracle` and `rust/oracle-wpf` are deleted (they remain
+in git history and in the v0.6.0 release). `build.ps1`, CI, CodeQL, the release and the
+extension-contract workflows build and test the Rust code. The 121 cases in `app-cases` still
+replay against `rust/app` with no oracle (121 of 121 pass, 0 fallbacks). The notes below, and
+[MAP.md](MAP.md) and [DECISIONS.md](DECISIONS.md), record how the port was done; paths to C#
+files in them point into history.
+
 ## Online usage (after Phase 5)
 
 The user chose to port online usage. `cargo build --release --features claude-status-bar/online`

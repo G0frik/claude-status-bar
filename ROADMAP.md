@@ -30,6 +30,8 @@ Nothing in progress; pick from the ideas below.
 
 ## Done
 
+- **Rust rewrite** (0.7.0): the widget is a native Rust program instead of a .NET app, with the
+  same behavior, less CPU and memory, and no runtime to install.
 - **Session names** (0.6.0): the sessions panel and notifications show the name Claude Code gave
   each session, and the panel groups sessions by project, the most recently active first.
 - **Background tasks** (0.5.0): a turn that ends while background shell commands, Monitor

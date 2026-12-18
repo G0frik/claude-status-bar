@@ -2,28 +2,23 @@
 
 What Claude Status Bar does on a machine, for a security review. Every item below maps to code in
 this repository; paths are relative to the user profile (`%USERPROFILE%`) unless absolute. The
-app is `ClaudeStatusBar.exe` (WPF, .NET 9); the hooks are the Node.js scripts in `hooks/`, which
+app is `ClaudeStatusBar.exe`, a native Rust program (source in `rust/`); the hooks are the Node.js scripts in `hooks/`, which
 Claude Code runs. Neither runs elevated.
 
 ## Build variants and network
 
 | Variant | How to build | Network destinations |
 |---|---|---|
-| **Offline** (default; the only released one) | `.\build.ps1` | **None.** `src/UsageFetcher.cs` is not compiled in (`Directory.Build.props`, `src/ClaudeStatusBar.csproj`). |
-| Online | `.\build.ps1 -Online` | `https://api.anthropic.com/api/oauth/usage` (TCP 443), only after the user turns on "Fetch usage online" (off by default). Redirects are refused, and any other URI is rejected before sending (`PinnedHostHandler`). Uses the system proxy. |
+| **Offline** (default; the only released one) | `.\build.ps1` | **None.** `rust/widget/src/net.rs` and the WinHTTP bindings are not compiled in: they need the `online` cargo feature (`rust/widget/Cargo.toml`). |
+| Online | `.\build.ps1 -Online` | `https://api.anthropic.com/api/oauth/usage` (TCP 443), only after the user turns on "Fetch usage online" (off by default). Host, port and path are constants in `net.rs`, so no other destination can be named; redirects and cookies are off. Uses WinHTTP with the system proxy. |
 
 The hooks never use the network in either variant (no network module is loaded; enforced by
 `hooks/test/no-network.test.js`).
 
 How the offline build is enforced:
-- `BuildVariantTests` (run in CI for both variants) reads the app assembly's metadata. The
-  offline assembly must reference no `System.Net*` assembly or type, and must contain neither
-  `.credentials.json` nor `api.anthropic.com`.
-- `tools/verify-offline.ps1` checks a published exe the same way and runs on every CI build and
-  release.
-
-A self-contained exe bundles the whole .NET runtime, which includes networking libraries the app
-doesn't use; the checks above are on the app's own code.
+- `tools/verify-offline.ps1` runs on every CI build and release. The offline exe must contain
+  none of `.credentials.json`, `api.anthropic.com` and `winhttp.dll` (the exe's import table
+  names every DLL it loads, so the HTTP library can't be loaded without it).
 
 ## Files read
 
@@ -78,7 +73,7 @@ editing the hooks in `settings.json` directly, so it is not an escalation path.
 
 ## Windows APIs with a security angle
 
-All in `src/Native.cs`; none needs elevation.
+Mostly in `rust/widget/src/os.rs`; none needs elevation.
 
 | API | Used for |
 |---|---|
@@ -88,11 +83,11 @@ All in `src/Native.cs`; none needs elevation.
 | `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`, `QueryFullProcessImageNameW` | On a click only: the exe paths of the session's process, its parent and its window's owner, to tell an editor panel session from a terminal one and find the editor's install. No other access to those processes. |
 | `SetForegroundWindow`, `IsIconic`, `ShowWindow(SW_RESTORE)`, `FlashWindowEx` | Bring the session window the user clicked to the front (flash it if Windows refuses). |
 | `GetForegroundWindow` | Skip a notification for the session the user is already looking at. |
-| `SetWindowPos(HWND_TOPMOST)`, `GetWindowLong`/`SetWindowLong` (`WS_EX_TOOLWINDOW`, `WS_EX_NOACTIVATE`) | Keep the widget above the taskbar and out of Alt-Tab; notifications never take focus. |
+| `SetWindowPos(HWND_TOPMOST)`, `CreateWindowExW` with `WS_EX_TOOLWINDOW`, `WS_EX_NOACTIVATE` | Keep the widget above the taskbar and out of Alt-Tab; notifications never take focus. |
 | `SHQueryUserNotificationState` | No notifications during fullscreen apps, presentations or quiet hours. |
 | `FindWindow("Shell_TrayWnd")`, `FindWindowEx("TrayNotifyWnd")`, `GetWindowRect`, `EnumDisplayMonitors`, `GetMonitorInfo` | Position the widget next to the notification area. |
 
-No hooks into other processes, no keyboard or mouse hooks, no uiAccess (`src/app.manifest`), no
+No hooks into other processes, no keyboard or mouse hooks, no uiAccess (`rust/widget/app.manifest`), no
 screen capture, no clipboard access.
 
 ## Changes to `~/.claude/settings.json`
