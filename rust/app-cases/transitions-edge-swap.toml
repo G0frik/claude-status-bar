@@ -1,0 +1,4 @@
+bin.name = "oracle"
+args = ["transitions"]
+status.code = 0
+fs.sandbox = true

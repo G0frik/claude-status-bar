@@ -1,0 +1,4 @@
+bin.name = "oracle"
+args = ["chattab"]
+status.code = 0
+fs.sandbox = true

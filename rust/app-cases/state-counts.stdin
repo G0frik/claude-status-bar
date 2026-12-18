@@ -1,0 +1,1 @@
+{"steps":[{"now":1800000000,"write":{".claude/statusbar/sessions.d/a":"",".claude/statusbar/sessions.d/b":"{\"state\":\"idle\"}"}},{"now":1800000000,"mkdir":[".claude/statusbar/sessions.d/folder"]},{"now":1800000000,"rmdir":[".claude/statusbar/sessions.d"]}]}

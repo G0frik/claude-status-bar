@@ -1,0 +1,5 @@
+[]
+[{"kind":"Finished","session":{"state":"done","label":"","tool":"","project":"","sessionId":"b","title":"","transcript":"","startedAt":0,"ts":0,"pid":0,"detail":"","lastTurnSeconds":0}},{"kind":"Ended","session":{"state":"tool","label":"","tool":"","project":"","sessionId":"a","title":"","transcript":"","startedAt":0,"ts":0,"pid":0,"detail":"","lastTurnSeconds":0}},{"kind":"Ended","session":{"state":"tool","label":"","tool":"","project":"","sessionId":"c","title":"","transcript":"","startedAt":0,"ts":0,"pid":0,"detail":"","lastTurnSeconds":0}}]
+[{"kind":"Ended","session":{"state":"done","label":"","tool":"","project":"","sessionId":"b","title":"","transcript":"","startedAt":0,"ts":0,"pid":0,"detail":"","lastTurnSeconds":0}},{"kind":"Ended","session":{"state":"tool","label":"","tool":"","project":"","sessionId":"d","title":"","transcript":"","startedAt":0,"ts":0,"pid":0,"detail":"","lastTurnSeconds":0}}]
+[]
+[{"kind":"PermissionRequested","session":{"state":"permission","label":"","tool":"","project":"","sessionId":"a","title":"","transcript":"","startedAt":0,"ts":0,"pid":0,"detail":"","lastTurnSeconds":0}}]

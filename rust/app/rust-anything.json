@@ -1,0 +1,24 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "oracle",
+  "commands": [
+    "chattab",
+    "editorfiles",
+    "focus",
+    "launch",
+    "layout",
+    "policy",
+    "settings",
+    "state",
+    "store",
+    "text",
+    "transitions",
+    "ui",
+    "updater",
+    "usage",
+    "usagefile",
+    "verbs",
+    "window"
+  ],
+  "units": []
+}

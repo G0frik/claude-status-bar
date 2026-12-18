@@ -1,0 +1,4 @@
+bin.name = "oracle"
+args = ["layout"]
+status.code = 0
+fs.sandbox = true

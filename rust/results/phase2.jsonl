@@ -1,0 +1,6 @@
+{"scenario":"working","build":"cs","run":1,"seconds":120.7,"cpuPctOneCore":1.201,"tickCpuPct":0.207,"ghz":3.487,"privateMB":141.3,"workingMB":174.1,"handles":1968,"gdi":22,"user":26,"states":"idle=60 tool=60"}
+{"scenario":"working","build":"rust","run":1,"seconds":120.6,"cpuPctOneCore":0.751,"tickCpuPct":0.052,"ghz":3.487,"privateMB":6,"workingMB":15.3,"handles":159,"gdi":4,"user":6,"states":"idle=60 tool=60"}
+{"scenario":"working","build":"cs","run":1,"seconds":120.7,"cpuPctOneCore":1.209,"tickCpuPct":0.22,"ghz":3.485,"privateMB":141.4,"workingMB":174.3,"handles":1970,"gdi":22,"user":27,"states":"idle=60 tool=60"}
+{"scenario":"working","build":"rust","run":1,"seconds":120.6,"cpuPctOneCore":0.763,"tickCpuPct":0.091,"ghz":3.485,"privateMB":6,"workingMB":15.3,"handles":159,"gdi":4,"user":6,"states":"idle=60 tool=60"}
+{"scenario":"working","build":"cs","run":1,"seconds":120.7,"cpuPctOneCore":1.168,"tickCpuPct":0.285,"ghz":3.488,"privateMB":139.8,"workingMB":173.6,"handles":1968,"gdi":22,"user":26,"states":"idle=60 tool=60"}
+{"scenario":"working","build":"rust","run":1,"seconds":120.6,"cpuPctOneCore":0.767,"tickCpuPct":0.117,"ghz":3.488,"privateMB":6.1,"workingMB":15.4,"handles":159,"gdi":4,"user":6,"states":"idle=60 tool=60"}

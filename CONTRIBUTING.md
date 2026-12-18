@@ -5,17 +5,21 @@ Thanks for your interest in improving Claude Status Bar for Windows.
 ## Project layout
 
 ```
-src/      WPF application (C#, .NET 9)
-hooks/    Claude Code hook scripts (Node.js) and the installer
-assets/   Bundled resources (completion sound)
-build.ps1 Build and packaging script
+rust/widget/  The widget (Rust, Win32 and Direct2D): windows, drawing, menu, network (online build)
+rust/core/    Its logic with no Windows calls: sessions, settings, usage, text
+rust/locale/  Dates and numbers in the user's Windows locale
+rust/app/     Test harness that replays the recorded cases in rust/app-cases
+hooks/        Claude Code hook scripts (Node.js) and the installer
+assets/       Bundled resources (completion sound)
+build.ps1     Build and packaging script
 ```
 
 ## Development setup
 
 Requirements:
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [Rust](https://rustup.rs) (stable), with the Visual Studio Build Tools' C++ workload (the
+  linker and the Windows SDK's resource compiler)
 - [Node.js](https://nodejs.org)
 - Windows 10 or 11
 
@@ -38,7 +42,8 @@ sync when changing it.
 
 - Keep changes focused; one concern per PR.
 - Match the existing code style. Comments describe behavior, not history.
-- Verify a clean build (`dotnet build src/ClaudeStatusBar.csproj -c Release`) with no warnings.
+- In `rust/`, check that `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
+  `cargo test` pass, with and without `--features claude-status-bar/online`.
 - Describe what you changed and how you tested it.
 
 ## Reporting bugs

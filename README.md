@@ -14,7 +14,7 @@ taskbar and resizes itself so it never overlaps the notification tray.
 ```
 
 > Inspired by [m1ckc3s/claude-status-bar](https://github.com/m1ckc3s/claude-status-bar) (a macOS
-> menu-bar app). This is a full rewrite to native C and Windows — though the hook idea
+> menu-bar app). This is a full rewrite to native Rust and Windows — though the hook idea
 > and some pieces of the `state.json` contract were drawn from the original.
 >
 > This repository is a fork of [BankkRoll/claude-status-bar](https://github.com/BankkRoll/claude-status-bar)
@@ -114,7 +114,7 @@ the folder.
 - [Claude Code](https://claude.com/claude-code) (CLI)
 - [Node.js](https://nodejs.org) — runs the hooks
 
-The release build bundles the .NET runtime, so no separate install is needed.
+The widget is a single native exe, written in Rust, with no runtime to install.
 
 ## How it works
 
@@ -159,18 +159,19 @@ or shell extensions are used.
 
 ## Build from source
 
-Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
+Requires [Rust](https://rustup.rs) (stable) and the Windows SDK's resource compiler, which the
+Visual Studio Build Tools' C++ workload installs. The widget's source is in `rust/`.
 
 ```powershell
-.\build.ps1 -SelfContained -Zip   # -> dist\ClaudeStatusBar-win-x64.zip
-.\build.ps1 -Install              # build and register the hooks in one step
-.\build.ps1 -Online               # the online variant (adds the opt-in usage API)
+.\build.ps1 -Zip       # -> dist\ClaudeStatusBar-win-x64.zip
+.\build.ps1 -Install   # build and register the hooks in one step
+.\build.ps1 -Online    # the online variant (adds the opt-in usage API)
 ```
 
-There are two build variants. The **offline** build (the default, and the one released)
+There are two build variants. The **offline** build (the default, and the only one released)
 compiles in no network code at all and never reads `~/.claude/.credentials.json`. The **online**
-build (`-Online`, or `-p:Offline=false` for `dotnet build`) adds the opt-in usage API described
-above. See [Security](#security).
+build (`-Online`, or `--features claude-status-bar/online` for `cargo build`) adds the opt-in
+usage API described above; build it yourself if you want it. See [Security](#security).
 
 The hook registration done by `setup.bat` runs `hooks\install.js`, which merges the hooks into
 `~/.claude/settings.json` (backing it up once to `settings.json.bak-statusbar` and leaving other
@@ -181,13 +182,13 @@ again after updating, so the installed hook scripts match the widget.
 ### Tests
 
 ```powershell
-dotnet test tests/ClaudeStatusBar.Tests                    # app, offline build
-dotnet test tests/ClaudeStatusBar.Tests -p:Offline=false   # app, online build
+cargo test --manifest-path rust/Cargo.toml                                    # app, offline build
+cargo test --manifest-path rust/Cargo.toml --features claude-status-bar/online  # app, online build
 node --test (Get-ChildItem hooks/test/*.test.js).FullName  # hooks: per-session status, install, ...
 ```
 
-`BuildVariantTests` checks that the offline build references no network code, and
-`.\tools\verify-offline.ps1 dist\ClaudeStatusBar.exe` checks a published exe.
+`.\tools\verify-offline.ps1 dist\ClaudeStatusBar.exe` checks that an exe is the offline build: no
+credentials file name, no usage endpoint, no HTTP library.
 
 Two tools help check the widget itself while it runs:
 

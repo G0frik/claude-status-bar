@@ -1,0 +1,1 @@
+{"steps":[{"now":1800000000,"write":{".claude/statusbar/state.json":"{\"state\":\"tool\",\"label\":\"\",\"project\":\"proj\",\"sessionId\":\"raw-id\",\"transcript\":\"\",\"startedAt\":0,\"ts\":1800000000}"}},{"now":1800000000,"delete":[".claude/statusbar/state.json"]}]}

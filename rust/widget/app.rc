@@ -1,0 +1,28 @@
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION 0,7,0,0
+PRODUCTVERSION 0,7,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904B0"
+    {
+      VALUE "FileDescription", "Claude Status Bar\0"
+      VALUE "FileVersion", "0.7.0\0"
+#ifdef ONLINE
+      VALUE "ProductName", "Claude Status Bar (online build)\0"
+#else
+      VALUE "ProductName", "Claude Status Bar (offline build)\0"
+#endif
+      VALUE "ProductVersion", "0.7.0\0"
+      VALUE "OriginalFilename", "ClaudeStatusBar.exe\0"
+    }
+  }
+  BLOCK "VarFileInfo"
+  {
+    VALUE "Translation", 0x0409, 0x04B0
+  }
+}

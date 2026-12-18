@@ -1,0 +1,9 @@
+{"visible":false,"pulsing":false,"dots":[],"more":null}
+{"visible":true,"pulsing":false,"dots":[{"id":"s0","color":"#80FFFFFF","size":6,"ring":0},{"id":"s1","color":"#80FFFFFF","size":6,"ring":1}],"more":null}
+{"visible":true,"pulsing":true,"dots":[{"id":"s0","color":"#FFD97757","size":6,"ring":1},{"id":"s1","color":"#FFF2BA2E","size":6,"ring":0},{"id":"s2","color":"#FF5BA4E6","size":6,"ring":0},{"id":"s3","color":"#FFD97757","size":6,"ring":0},{"id":"s4","color":"#80FFFFFF","size":6,"ring":0}],"more":null}
+{"visible":true,"pulsing":false,"dots":[{"id":"s0","color":"#80FFFFFF","size":6,"ring":1},{"id":"s1","color":"#80FFFFFF","size":8,"ring":1}],"more":null}
+{"visible":true,"pulsing":false,"dots":[{"id":"s0","color":"#80FFFFFF","size":6,"ring":1},{"id":"s1","color":"#80FFFFFF","size":6,"ring":0}],"more":null}
+{"visible":true,"pulsing":true,"dots":[{"id":"s1","color":"#80FFFFFF","size":6,"ring":0},{"id":"s2","color":"#FF5BA4E6","size":6,"ring":0},{"id":"s4","color":"#FFD97757","size":6,"ring":0},{"id":"s5","color":"#FFF2BA2E","size":6,"ring":1}],"more":"\u002B2"}
+{"visible":true,"pulsing":false,"dots":[{"id":"s0","color":"#80FFFFFF","size":6,"ring":1},{"id":"s1","color":"#80FFFFFF","size":6,"ring":0},{"id":"s2","color":"#80FFFFFF","size":6,"ring":0},{"id":"s3","color":"#80FFFFFF","size":6,"ring":0}],"more":"\u002B3"}
+{"visible":true,"pulsing":true,"dots":[{"id":"s0","color":"#FFD97757","size":6,"ring":1},{"id":"s1","color":"#FFD97757","size":6,"ring":0},{"id":"s2","color":"#FFD97757","size":6,"ring":0},{"id":"s7","color":"#FFF2BA2E","size":6,"ring":0}],"more":"\u002B4"}
+{"visible":true,"pulsing":true,"dots":[{"id":"s0","color":"#FFF2BA2E","size":6,"ring":0},{"id":"s1","color":"#FFF2BA2E","size":6,"ring":0},{"id":"s2","color":"#FFF2BA2E","size":6,"ring":0},{"id":"s3","color":"#FFF2BA2E","size":6,"ring":0}],"more":"\u002B2"}

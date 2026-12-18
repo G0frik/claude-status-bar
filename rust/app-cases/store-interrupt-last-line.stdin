@@ -1,0 +1,1 @@
+{"steps":[{"now":1800000000,"write":{"t.jsonl":"{\"a\":1}\n{\"text\":\"[Request interrupted by user]\"}\n",".claude/statusbar/sessions.d/a":"{\"state\":\"thinking\",\"label\":\"\",\"project\":\"proj\",\"sessionId\":\"raw-id\",\"transcript\":\"{dir}/t.jsonl\",\"startedAt\":0,\"ts\":1800000000}"}}]}

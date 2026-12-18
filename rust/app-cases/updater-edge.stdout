@@ -1,0 +1,8 @@
+{"usage":null,"log":["cache      using Claude Code\u0027s cached usage in ~/.claude.json and the terminal statusLine"],"files":[]}
+{"usage":null,"log":[],"files":[]}
+{"usage":null,"log":[],"files":[]}
+{"usage":null,"log":[],"files":[]}
+{"usage":null,"log":[],"files":[]}
+{"usage":"{\u0022fiveHour\u0022:null,\u0022sevenDay\u0022:{\u0022pct\u0022:7,\u0022resetsAt\u0022:0},\u0022source\u0022:\u0022cache\u0022,\u0022ts\u0022:1500000000}","log":["cache      wrote usage.json  5h=-  7d=7%"],"files":["usage.json"]}
+{"usage":"{","log":[],"files":["usage.json"]}
+{"usage":"{","log":[],"files":["usage.json"]}

@@ -1,0 +1,4 @@
+bin.name = "oracle"
+args = ["focus"]
+status.code = 0
+fs.sandbox = true

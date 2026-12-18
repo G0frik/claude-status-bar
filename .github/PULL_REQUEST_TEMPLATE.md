@@ -4,11 +4,11 @@
 
 ## Testing
 
-<!-- How did you verify it? e.g. built Release with no warnings, ran a Claude Code session,
+<!-- How did you verify it? e.g. cargo test and clippy pass, ran a Claude Code session,
      checked single/multi-monitor. -->
 
 ## Checklist
 
-- [ ] Builds cleanly (`dotnet build src/ClaudeStatusBar.csproj -c Release`, no warnings)
+- [ ] `cargo clippy --all-targets -- -D warnings` and `cargo test` pass in `rust/`
 - [ ] Tested with a live Claude Code session
 - [ ] Comments describe behavior, not history

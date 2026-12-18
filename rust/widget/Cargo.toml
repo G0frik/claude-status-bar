@@ -1,0 +1,49 @@
+[package]
+name = "claude-status-bar"
+version = "0.7.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "ClaudeStatusBar"
+path = "src/main.rs"
+
+[dependencies]
+status-core = { path = "../core" }
+status-locale = { path = "../locale" }
+windows-numerics = "0.101.0"
+
+[dependencies.windows]
+version = "0.101.0"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Media_Multimedia",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[features]
+# The opt-in usage fetch, as `build.ps1 -Online`: the only network code.
+online = ["status-core/online", "windows/Win32_Networking_WinHttp"]
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[build-dependencies]
+embed-resource = "3.0.12"

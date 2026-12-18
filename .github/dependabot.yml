@@ -13,13 +13,13 @@ updates:
       actions:
         patterns: ["*"]
 
-  # Test-only packages (xunit, the test SDK); the app itself has no package references.
-  - package-ecosystem: nuget
-    directory: /tests/ClaudeStatusBar.Tests
+  # The app's crates (the windows bindings, embed-resource).
+  - package-ecosystem: cargo
+    directory: /rust
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
     groups:
-      test-packages:
+      crates:
         patterns: ["*"]

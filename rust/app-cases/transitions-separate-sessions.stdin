@@ -1,0 +1,1 @@
+{"updates":[[{"sessionId":"a","state":"thinking","lastTurnSeconds":0},{"sessionId":"b","state":"thinking","lastTurnSeconds":0}],[{"sessionId":"a","state":"thinking","lastTurnSeconds":0},{"sessionId":"b","state":"done","lastTurnSeconds":30}]]}

@@ -1,0 +1,1 @@
+{"steps":[{"now":1800000000,"write":{".claude/statusbar/usage.json":"{\"fiveHour\":{\"pct\":10}}"}},{"now":1800000000,"write":{".claude/statusbar/usage.json":"{"}},{"now":1800000000,"write":{".claude/statusbar/usage.json":"{\"fiveHour\":{\"pct\":20}}"}}]}

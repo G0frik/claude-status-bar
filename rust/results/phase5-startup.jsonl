@@ -1,0 +1,10 @@
+{"build":"cs","run":1,"ms":359}
+{"build":"rust","run":1,"ms":111}
+{"build":"cs","run":2,"ms":303}
+{"build":"rust","run":2,"ms":35}
+{"build":"cs","run":3,"ms":304}
+{"build":"rust","run":3,"ms":45}
+{"build":"cs","run":4,"ms":306}
+{"build":"rust","run":4,"ms":43}
+{"build":"cs","run":5,"ms":316}
+{"build":"rust","run":5,"ms":45}
