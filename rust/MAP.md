@@ -15,7 +15,7 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 | 2 Prototype, measured against the baseline | done |
 | 3 Logic crate, verified by replay | done |
 | 4 Full widget | done |
-| 5 Comparison and report | open |
+| 5 Comparison and report | measured, except idle; see [COMPARISON.md](COMPARISON.md) |
 
 ## Layout
 
@@ -28,7 +28,7 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 | `rust/oracle` | C# console app linking the original non-WPF files; `fuzz.mjs` compares it with the port |
 | `rust/oracle-wpf` | the same for private helpers of the WPF windows |
 | `rust/app-cases` | recorded cases |
-| `rust/tools` | measuring scripts; `check-ui.ps1`, a fixed copy of the one in `tools/` |
+| `rust/tools` | measuring scripts (`compare`, `idle`, `startup`, `summary`); `check-ui.ps1`, a fixed copy of the one in `tools/` |
 
 ## Logic units
 
