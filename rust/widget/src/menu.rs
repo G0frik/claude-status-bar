@@ -264,7 +264,7 @@ mod tests {
             "Show on >",
             "  *Display 1 (primary)  1280×1024",
             "-",
-            "!Version 0.6.0 · offline",
+            "!Version 0.7.0 · offline",
             "Quit Claude Status Bar",
         ];
         #[cfg(not(feature = "online"))]
@@ -282,7 +282,7 @@ mod tests {
             ];
             expected.splice(2..2, online.map(String::from));
             *expected.iter_mut().find(|l| l.contains("offline")).unwrap() =
-                "!Version 0.6.0 · online".into();
+                "!Version 0.7.0 · online".into();
             assert_eq!(flat(&items(&settings, all)), expected);
             assert!(apply(&Command::UsageOnline, &mut settings, all));
             assert!(apply(&Command::UsageRefresh(10), &mut settings, all));

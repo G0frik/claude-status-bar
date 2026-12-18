@@ -1,8 +1,8 @@
-1 24 "../../src/app.manifest"
+1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 0,6,0,0
-PRODUCTVERSION 0,6,0,0
+FILEVERSION 0,7,0,0
+PRODUCTVERSION 0,7,0,0
 FILEOS 0x40004
 FILETYPE 0x1
 {
@@ -10,14 +10,14 @@ FILETYPE 0x1
   {
     BLOCK "040904B0"
     {
-      VALUE "FileDescription", "Claude Status Bar (Rust)\0"
-      VALUE "FileVersion", "0.6.0\0"
+      VALUE "FileDescription", "Claude Status Bar\0"
+      VALUE "FileVersion", "0.7.0\0"
 #ifdef ONLINE
       VALUE "ProductName", "Claude Status Bar (online build)\0"
 #else
       VALUE "ProductName", "Claude Status Bar (offline build)\0"
 #endif
-      VALUE "ProductVersion", "0.6.0\0"
+      VALUE "ProductVersion", "0.7.0\0"
       VALUE "OriginalFilename", "ClaudeStatusBar.exe\0"
     }
   }

@@ -137,7 +137,9 @@ mod tests {
     #[test]
     #[ignore]
     fn asks_the_real_endpoint() {
-        let credentials = std::env::home_dir().unwrap().join(".claude/.credentials.json");
+        let credentials = std::env::home_dir()
+            .unwrap()
+            .join(".claude/.credentials.json");
         let now_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()

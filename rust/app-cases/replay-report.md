@@ -1,6 +1,6 @@
 # App replay
 
-Build: `rust/app/target/release/oracle.exe`
+Build: `'C:\Users\G0frik\claude-status-bar\rust\app\target\release\oracle.exe'`
 
 Passed: 121/121
 

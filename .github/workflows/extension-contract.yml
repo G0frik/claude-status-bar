@@ -21,9 +21,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2 # v5.3.0
-        with:
-          dotnet-version: "9.0.x"
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
 
       # The gallery has no "latest" download URL: ask for the newest win32-x64 version first.
       - name: Download the current extension
@@ -49,4 +50,4 @@ jobs:
           "CLAUDE_EXT_JS=$js" >> $env:GITHUB_ENV
 
       - name: Check the /open route
-        run: dotnet test tests/ClaudeStatusBar.Tests -c Release -p:Offline=true --filter "FullyQualifiedName~CLAUDE_EXT_JS"
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p status-core the_extension_named_by_claude_ext_js

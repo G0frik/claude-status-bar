@@ -1,6 +1,6 @@
 [package]
 name = "status-locale"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 publish = false
 description = "Times and numbers in the user's language, from Windows"

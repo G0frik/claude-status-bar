@@ -217,3 +217,20 @@ impl Debounce {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// The weekly extension-contract workflow points CLAUDE_EXT_JS at the current Marketplace
+    /// build's extension.js; without it there is nothing to check.
+    #[test]
+    fn the_extension_named_by_claude_ext_js_still_has_the_open_route() {
+        let Some(path) = std::env::var_os("CLAUDE_EXT_JS") else {
+            return;
+        };
+        let js = std::fs::read_to_string(&path).expect("CLAUDE_EXT_JS points at a missing file");
+        assert!(
+            super::has_open_route(&js),
+            "The Claude Code extension no longer registers /open → claude-vscode.primaryEditor.open"
+        );
+    }
+}

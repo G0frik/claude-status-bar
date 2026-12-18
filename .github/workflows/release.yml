@@ -19,17 +19,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@9a946fdbd5fb07b82b2f5a4466058b876ab72bb2 # v5.3.0
-        with:
-          dotnet-version: "9.0.x"
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
 
       - name: Test
         run: |
-          dotnet test tests/ClaudeStatusBar.Tests -c Release
+          cargo test --locked --manifest-path rust/Cargo.toml
           node --test (Get-ChildItem hooks/test/*.test.js).FullName
 
       - name: Build the offline release zip
-        run: .\build.ps1 -SelfContained -Zip
+        run: .\build.ps1 -Zip
 
       - name: Verify it is the offline build
         run: .\tools\verify-offline.ps1 dist\ClaudeStatusBar.exe
