@@ -53,6 +53,13 @@ pub struct Settings {
     pub show_timer: bool,
     pub play_completion_sound: bool,
     pub show_usage_bars: bool,
+    /// Online build: fetch usage from Anthropic's usage endpoint. Off by default, so the
+    /// credentials file is never read unless the user turns it on.
+    #[cfg(feature = "online")]
+    pub usage_api_opt_in: bool,
+    /// Online build: minutes between fetches while Claude Code is active.
+    #[cfg(feature = "online")]
+    pub usage_refresh_minutes: i32,
     /// Also switch the editor to the session's chat tab, not just bring its window forward.
     pub open_chat_tab: bool,
     pub show_notifications: bool,
@@ -70,6 +77,10 @@ impl Default for Settings {
             show_timer: true,
             play_completion_sound: false,
             show_usage_bars: true,
+            #[cfg(feature = "online")]
+            usage_api_opt_in: false,
+            #[cfg(feature = "online")]
+            usage_refresh_minutes: 5,
             open_chat_tab: true,
             show_notifications: true,
             notify_permission: true,
@@ -114,6 +125,15 @@ impl Settings {
             let Name::Good(key) = name else {
                 return Err(Invalid);
             };
+            #[cfg(feature = "online")]
+            if key.eq_ignore_ascii_case("UsageRefreshMinutes") {
+                // An int, as System.Text.Json reads one: no fraction, exponent or quotes.
+                let Value::Number(raw) = value else {
+                    return Err(Invalid);
+                };
+                settings.usage_refresh_minutes = raw.parse().map_err(|_| Invalid)?;
+                continue;
+            }
             let flag = settings
                 .flags()
                 .into_iter()
@@ -133,11 +153,13 @@ impl Settings {
     }
 
     /// The on/off settings with their names in the file, in the file's order.
-    fn flags(&mut self) -> [(&'static str, &mut bool); 7] {
-        [
+    fn flags(&mut self) -> Vec<(&'static str, &mut bool)> {
+        vec![
             ("ShowTimer", &mut self.show_timer),
             ("PlayCompletionSound", &mut self.play_completion_sound),
             ("ShowUsageBars", &mut self.show_usage_bars),
+            #[cfg(feature = "online")]
+            ("UsageApiOptIn", &mut self.usage_api_opt_in),
             ("OpenChatTab", &mut self.open_chat_tab),
             ("ShowNotifications", &mut self.show_notifications),
             ("NotifyPermission", &mut self.notify_permission),
@@ -149,6 +171,11 @@ impl Settings {
         let mut out = String::from("{\r\n");
         for (name, on) in self.clone().flags() {
             out.push_str(&format!("  \"{name}\": {on},\r\n"));
+            #[cfg(feature = "online")]
+            if name == "UsageApiOptIn" {
+                let minutes = self.usage_refresh_minutes;
+                out.push_str(&format!("  \"UsageRefreshMinutes\": {minutes},\r\n"));
+            }
         }
         let monitors = match &self.monitors {
             None => "null".into(),
@@ -205,5 +232,28 @@ mod tests {
         }
         assert_eq!(Style::read(&Value::Number("-0")), Ok(Style::SPARK));
         assert_eq!(Style::read(&Value::Number("1e0")), Err(Invalid));
+    }
+
+    #[cfg(feature = "online")]
+    #[test]
+    fn the_online_keys_round_trip_in_the_online_builds_order() {
+        let json = Settings::default().to_json();
+        let expected = "\"ShowUsageBars\": true,\r\n  \"UsageApiOptIn\": false,\r\n  \"UsageRefreshMinutes\": 5,\r\n  \"OpenChatTab\"";
+        assert!(json.contains(expected), "{json}");
+        let s = Settings::parse(
+            r#"{"usageapioptin":true,"UsageRefreshMinutes":-0,"FetchUsageOnline":true}"#,
+        )
+        .unwrap();
+        assert!(s.usage_api_opt_in);
+        assert_eq!(s.usage_refresh_minutes, 0);
+        assert_eq!(Settings::parse(&s.to_json()), Ok(s));
+        for bad in ["5.0", "1e1", "\"5\"", "2147483648", "true"] {
+            assert_eq!(
+                Settings::parse(&format!(r#"{{"UsageRefreshMinutes":{bad}}}"#)),
+                Err(Invalid),
+                "{bad}"
+            );
+        }
+        assert_eq!(Settings::parse(r#"{"UsageApiOptIn":1}"#), Err(Invalid));
     }
 }

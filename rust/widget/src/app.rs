@@ -48,6 +48,12 @@ pub struct App {
     state: StateStore,
     usage: UsageStore,
     updater: Updater,
+    /// Claude Code's credentials file, read only for an online fetch.
+    #[cfg(feature = "online")]
+    credentials: PathBuf,
+    /// The reply of the online fetch under way.
+    #[cfg(feature = "online")]
+    fetching: Option<std::sync::mpsc::Receiver<status_core::usage::Reply>>,
     transitions: Transitions,
     lifecycle: Lifecycle,
     opener: Opener,
@@ -96,6 +102,10 @@ impl App {
             state: StateStore::new(&data),
             usage: UsageStore::new(&data),
             updater: Updater::new(&home, usage_file),
+            #[cfg(feature = "online")]
+            credentials: home.join(".claude").join(".credentials.json"),
+            #[cfg(feature = "online")]
+            fetching: None,
             transitions: Transitions::default(),
             lifecycle: Lifecycle::default(),
             opener: Opener::new(),
@@ -143,7 +153,44 @@ impl App {
     }
 
     fn update_usage_file(&mut self) {
-        for line in self.updater.tick() {
+        #[cfg(not(feature = "online"))]
+        let lines = self.updater.tick();
+        #[cfg(feature = "online")]
+        let lines = {
+            let (s, now) = (&self.settings, unix_now());
+            let state = self.state.poll(now);
+            let (opt_in, minutes) = (s.usage_api_opt_in, s.usage_refresh_minutes);
+            let (lines, due) = self.updater.tick_online(opt_in, minutes, &state, now);
+            if due && self.fetching.is_none() {
+                let (send, receive) = std::sync::mpsc::channel();
+                let credentials = self.credentials.clone();
+                let now_ms = since_1970().as_millis() as f64;
+                std::thread::spawn(move || send.send(crate::net::fetch(&credentials, now_ms)));
+                self.fetching = Some(receive);
+            }
+            lines
+        };
+        for line in lines {
+            log::usage(&line);
+        }
+    }
+
+    /// Take the online fetch's reply once it is in; checked on every poll.
+    #[cfg(feature = "online")]
+    fn collect_fetch(&mut self) {
+        use status_core::usage::Reply;
+        use std::sync::mpsc::TryRecvError;
+        let Some(receive) = &self.fetching else {
+            return;
+        };
+        let reply = match receive.try_recv() {
+            Ok(reply) => reply,
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => Reply::Failed("the request stopped".into()),
+        };
+        self.fetching = None;
+        let minutes = self.settings.usage_refresh_minutes;
+        for line in self.updater.fetched(reply, minutes, unix_now()) {
             log::usage(&line);
         }
     }
@@ -156,6 +203,8 @@ impl App {
             return layer::quit();
         }
         let now = unix_now();
+        #[cfg(feature = "online")]
+        self.collect_fetch();
         self.update_usage(now);
         self.monitors = os::monitors();
         for pill in &self.pills {
@@ -603,6 +652,11 @@ impl App {
         }
         if matches!(command, Command::Monitor(_)) {
             return self.rebuild();
+        }
+        #[cfg(feature = "online")]
+        if matches!(command, Command::UsageOnline | Command::UsageRefresh(_)) {
+            self.updater.refresh(); // switch sources now rather than at the next poll
+            self.update_usage_file();
         }
         if !self.settings.show_notifications {
             self.toasts.list.clear();

@@ -75,4 +75,7 @@ In `rust/widget/src`. `unsafe` only in the ones marked *.
 
 ## Out of scope
 
-The online build (`UsageFetcher.cs`), the installer, and any change to the hooks.
+The installer, and any change to the hooks.
+
+The online build (`UsageFetcher.cs`) was ported after Phase 5: the `online` cargo feature, with
+the schedule in `core/src/usage.rs` and the request in `widget/src/net.rs` (WinHTTP).

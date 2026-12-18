@@ -38,6 +38,10 @@ features = [
     "Win32_UI_WindowsAndMessaging",
 ]
 
+[features]
+# The opt-in usage fetch, as `build.ps1 -Online`: the only network code.
+online = ["status-core/online", "windows/Win32_Networking_WinHttp"]
+
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"
 

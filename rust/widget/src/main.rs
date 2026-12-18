@@ -11,6 +11,9 @@ mod log;
 mod logic;
 #[allow(unsafe_code)]
 mod menu;
+#[cfg(feature = "online")]
+#[allow(unsafe_code)]
+mod net;
 mod opener;
 #[allow(unsafe_code)]
 mod os;

@@ -1,5 +1,16 @@
 # Handoff
 
+## Online usage (after Phase 5)
+
+The user chose to port online usage. `cargo build --release --features claude-status-bar/online`
+builds the online variant: product name "(online build)", menu "Fetch usage online" and "Refresh
+usage every", settings `UsageApiOptIn` and `UsageRefreshMinutes`. The default build stays offline
+and passes `tools/verify-offline.ps1`. Tested: cargo tests of both builds (schedule, backoff, token,
+settings, menu), clippy of both, and one live request to the endpoint
+(`cargo test -p claude-status-bar --features online net:: -- --ignored`). Not tested: the online
+widget running as the daily widget.
+
+
 Phase 5 is done: [COMPARISON.md](COMPARISON.md) is written, the branch is pushed. The idle run has 5 of 6
 runs (Rust run 3 was cut off). Waiting for the user's decision on the recommendation.
 

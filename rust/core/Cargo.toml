@@ -7,3 +7,7 @@ description = "The widget's logic, with no Windows calls and no dependencies; cl
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[features]
+# The opt-in usage fetch from Anthropic's usage endpoint; off, as in the C# offline build.
+online = []

@@ -12,7 +12,11 @@ FILETYPE 0x1
     {
       VALUE "FileDescription", "Claude Status Bar (Rust)\0"
       VALUE "FileVersion", "0.6.0\0"
+#ifdef ONLINE
+      VALUE "ProductName", "Claude Status Bar (online build)\0"
+#else
       VALUE "ProductName", "Claude Status Bar (offline build)\0"
+#endif
       VALUE "ProductVersion", "0.6.0\0"
       VALUE "OriginalFilename", "ClaudeStatusBar.exe\0"
     }
