@@ -7,11 +7,11 @@ script). Every run is in [results/phase5.jsonl](results/phase5.jsonl),
 
 ## Short answer
 
-The Rust widget used less CPU in both measured scenarios: 0.97% vs 1.71% of one core with one
-working session, and 3.33% vs 5.45% under load. It also used 17 times less private memory: 6.5 MB
-vs 114 MB. Startup took 45 ms against 306 ms. In every metric, the worst Rust run beat the best
-C# run, so the differences are well outside the noise. Idle (scenario a) is **not measured yet**:
-it needs Claude Code closed, see below.
+The Rust widget used less CPU in all three scenarios: 0.084% vs 0.203% of one core idle, 0.97% vs
+1.71% with one working session, and 3.33% vs 5.45% under load. It also used 9 to 18 times less
+private memory, for example 6.5 MB vs 114 MB with one working session. Startup took 45 ms
+against 306 ms. In every metric, the worst Rust run beat the best C# run, so the differences are
+well outside the noise. The idle scenario has only 2 Rust runs instead of 3.
 
 ## Setup
 
@@ -62,11 +62,19 @@ dropped writes, 0 leftover sessions, 2,112 to 2,274 hook events per run.
 
 ### a) Idle
 
-Not run: it needs every Claude Code window closed, which this session cannot do. Run
-`powershell -ExecutionPolicy Bypass -File rust\tools\idle.ps1` (about 14 minutes). It refuses to
-start while a `claude` process runs, adds one synthetic idle session, does the same 3 alternating
-runs, removes the session, starts the installed widget and appends to `results/phase5.jsonl`.
-`rust\tools\summary.ps1` prints the medians.
+Run by `rust\tools\idle.ps1` with every Claude Code window closed and one synthetic idle session
+as the only session file. **5 of 6 runs finished**: all 3 C# runs and Rust runs 1 and 2. The
+sixth run (Rust run 3) was cut off when the run was stopped early; the script still removed the
+session and restarted the installed widget. Rust's figures are the median of 2 runs.
+
+| | C# (3 runs) | Rust (2 runs) |
+|---|---|---|
+| CPU, % of one core | 0.203 (0.200–0.203) | 0.084 (0.083–0.084) |
+| Private MB | 58.9 (58.8–59.0) | 5.5 |
+| Working set MB | 112.0 (104.3–112.1) | 16.1 (16.0–16.1) |
+| Handles | 1435 | 175 |
+| GDI objects | 18 | 4 |
+| USER objects | 25 | 6 |
 
 ### Within noise?
 
@@ -157,13 +165,12 @@ and `cargo audit`, which is not installed.
 ## Recommendation
 
 **Keep Rust as an experiment for now, and plan to switch.** The measured gains are large and
-outside the noise. They are 43% less CPU with one working session, 39% less under load, 9 to 17 times
-less private memory, a 7 times faster start and no .NET runtime. Three things block a switch
-today:
+outside the noise. They are 59% less CPU idle, 43% less with one working session, 39% less
+under load, 9 to 18 times less private memory, a 7 times faster start and no .NET runtime. Two
+things block a switch today:
 
-1. The idle numbers are missing (`rust\tools\idle.ps1`).
-2. Your installed build fetches usage online, and the Rust app does not.
-3. A top or side taskbar, fullscreen apps and Windows 11 were not checked live.
+1. Your installed build fetches usage online, and the Rust app does not.
+2. A top or side taskbar, fullscreen apps and Windows 11 were not checked live.
 
-Switch once those three are settled and the Rust widget has run as your daily widget for a few
+Switch once those two are settled and the Rust widget has run as your daily widget for a few
 days.

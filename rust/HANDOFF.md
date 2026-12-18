@@ -1,18 +1,17 @@
 # Handoff
 
-Phase 5 is measured except scenario a (idle), and [COMPARISON.md](COMPARISON.md) is written. Waiting for
-the user: run `rust\tools\idle.ps1` with Claude Code closed, read the report, decide about pushing.
+Phase 5 is done: [COMPARISON.md](COMPARISON.md) is written, the branch is pushed. The idle run has 5 of 6
+runs (Rust run 3 was cut off). Waiting for the user's decision on the recommendation.
 
 ## Phase 5 result
 
 - Runs: `results/phase5.jsonl` (b working, c load; idle is appended there), `phase5-leak.jsonl`,
   `phase5-startup.jsonl`. `tools/summary.ps1` prints medians and ranges.
 - The C# baseline exe is kept in `rust/target/baseline-cs/` (ignored by git); `idle.ps1` uses it.
-- After the idle run: add its table to COMPARISON.md and check the recommendation still holds.
 
 Phase 4 is done and accepted by the user, with ADR-015 to 017, the 150% display and the sound.
 
-- Branch `rust/native-widget`, base and baseline `7dd835a`. Local commits only.
+- Branch `rust/native-widget`, base and baseline `7dd835a`. Pushed to origin; no PR.
 - Read [MAP.md](MAP.md), [DECISIONS.md](DECISIONS.md) and
   [CHECKLIST.md](CHECKLIST.md) (the result of each item).
 
@@ -53,4 +52,4 @@ build: use the baseline build for comparisons.
 - Rust: `cargo build --release` in `rust/`.
 - `rust/tools/compare.ps1` stops the installed widget; pass `-Restore` to start it again.
 
-Next: the idle run, then the user's decision on the recommendation and on pushing the branch.
+Next: the user's decision on the recommendation (switch, keep C#, or keep Rust as an experiment).

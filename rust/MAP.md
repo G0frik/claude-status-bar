@@ -15,7 +15,7 @@ push or PR until the user says so; never the real `~/.claude` in tests; only mea
 | 2 Prototype, measured against the baseline | done |
 | 3 Logic crate, verified by replay | done |
 | 4 Full widget | done |
-| 5 Comparison and report | measured, except idle; see [COMPARISON.md](COMPARISON.md) |
+| 5 Comparison and report | done; see [COMPARISON.md](COMPARISON.md) |
 
 ## Layout
 
