@@ -10,3 +10,8 @@
 {"scenario":"load","build":"rust","run":2,"seconds":121.6,"cpuPctOneCore":3.339,"tickCpuPct":1.966,"ghz":3.493,"privateMB":14.1,"workingMB":27.6,"handles":388,"gdi":12,"user":13,"states":"done=217 idle=60 permission=26 thinking=137 tool=148"}
 {"scenario":"load","build":"cs","run":3,"seconds":121.4,"cpuPctOneCore":5.619,"tickCpuPct":4.542,"ghz":3.493,"privateMB":128.2,"workingMB":181.6,"handles":1991,"gdi":33,"user":48,"states":"done=235 idle=60 permission=24 thinking=123 tool=146"}
 {"scenario":"load","build":"rust","run":3,"seconds":121.8,"cpuPctOneCore":3.259,"tickCpuPct":1.797,"ghz":3.493,"privateMB":14.6,"workingMB":28,"handles":386,"gdi":12,"user":13,"states":"done=231 idle=60 permission=22 thinking=133 tool=145"}
+{"scenario":"idle","build":"cs","run":1,"seconds":120.6,"cpuPctOneCore":0.203,"tickCpuPct":0.052,"ghz":3.493,"privateMB":58.8,"workingMB":104.3,"handles":1435,"gdi":18,"user":25,"states":"idle=60"}
+{"scenario":"idle","build":"rust","run":1,"seconds":120.6,"cpuPctOneCore":0.084,"tickCpuPct":0,"ghz":3.493,"privateMB":5.5,"workingMB":16.1,"handles":175,"gdi":4,"user":6,"states":"idle=60"}
+{"scenario":"idle","build":"cs","run":2,"seconds":120.5,"cpuPctOneCore":0.203,"tickCpuPct":0.065,"ghz":3.493,"privateMB":58.9,"workingMB":112.1,"handles":1435,"gdi":18,"user":25,"states":"idle=60"}
+{"scenario":"idle","build":"rust","run":2,"seconds":120.5,"cpuPctOneCore":0.083,"tickCpuPct":0,"ghz":3.493,"privateMB":5.5,"workingMB":16,"handles":175,"gdi":4,"user":6,"states":"idle=60"}
+{"scenario":"idle","build":"cs","run":3,"seconds":120.5,"cpuPctOneCore":0.2,"tickCpuPct":0.065,"ghz":3.493,"privateMB":59,"workingMB":112,"handles":1435,"gdi":18,"user":25,"states":"idle=60"}
