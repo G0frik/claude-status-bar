@@ -29,6 +29,8 @@ pub struct Session {
     pub detail: String,
     /// Length of the turn that just finished.
     pub last_turn_seconds: f64,
+    /// The T3 Code thread the session runs in, "" outside T3 Code.
+    pub t3_thread: String,
 }
 
 impl Default for Session {
@@ -46,6 +48,7 @@ impl Default for Session {
             pid: 0,
             detail: String::new(),
             last_turn_seconds: 0.0,
+            t3_thread: String::new(),
         }
     }
 }
@@ -71,6 +74,7 @@ impl Session {
             pid: number("pid")? as i32,
             detail: root.text("detail")?,
             last_turn_seconds: number("lastTurnSeconds")?,
+            t3_thread: root.text("t3Thread")?,
         })
     }
 
